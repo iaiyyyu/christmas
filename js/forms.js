@@ -8,7 +8,7 @@ const BALLS = [[0.235, 0.185], [0.59, 0.14], [0.865, 0.1]];                     
 const ballAt = u => { let b = BALLS[0], d = 9; for (const q of BALLS) { const e = Math.abs(u - q[0]) - q[1]; if (e < d) { d = e; b = q; } } return b; };
 
 // 对某种树形不起作用的滑块，界面上收起来
-export const IDLE = { tier3: ['tiers'], balls: ['curve', 'tiers'], heart: ['tiers'], ribbon: ['droop'], strings: ['tiers'], twin: ['droop', 'tiers'], galaxy: ['droop', 'tiers'] };
+export const IDLE = { tier3: ['tiers'], balls: ['curve', 'tiers'], heart: ['droop', 'tiers'], ribbon: ['droop'], strings: ['tiers'], twin: ['droop', 'tiers'], galaxy: ['droop', 'tiers'] };
 
 // 能调圈数的树形：[最少, 最多, 平常]
 export const TURNS = { spiral: [2, 9, 4.6], ribbon: [2, 10, 5.6], twin: [1.5, 7, 3], galaxy: [0.5, 4, 1.55], strings: [0, 2, 0.25] };
@@ -37,13 +37,6 @@ export function geometry(cfg) {
     g.shade = u => { const [c, r] = ballAt(u); return 0.35 + 0.65 * sm(-1, 0.1, (u - c) / r); };
     g.snap = u => { const [c, r] = ballAt(u); return clamp(u, c - r * 0.93, c + r * 0.93); };
     table = tight = true; g.droop = s.droop * 0.25; g.skin = 2.4; g.core = 1;
-  } else if (form === 'heart') {
-    P = u => Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2)));
-    // 正面是一颗真正的心：先当成椭球，再把每一竖条拉到心形的上沿和下沿之间
-    const yy = t => (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 17) / 29 * H, thick = 0.34 + 0.24 * s.curve;
-    warp = p => { const a0 = Math.abs(p[0] / s.w), a = a0 < 0.86 ? a0 : 0.86 + 0.11 * Math.tanh((a0 - 0.86) / 0.11), t = Math.asin(Math.cbrt(a)), hi = yy(t), lo = yy(Math.PI - t), v = clamp((2 * (p[1] - YB) / H - 1) / Math.sqrt(Math.max(0.02, 1 - a * a)), -1.12, 1.06); p[0] = Math.sign(p[0]) * a * s.w; p[1] = YB + (hi + lo) / 2 + v * (hi - lo) / 2; p[2] *= thick; };   // 超出心形的收回来，不然会压成一条横线伸出去
-    table = tight = true; g.droop = s.droop * 0.2; g.skin = 2.4;
-    g.shade = u => 0.45 + 0.55 * sm(0.05, 0.6, u);
   } else if (form === 'spiral') {
     const n = g.turns = turnsOf(s), fill = 0.5; g.off = fill / 2;
     g.snap = (u, th) => { const k = 1 - sm(0.84, 0.95, u), f = frac(u * n - th / TAU); return Math.max(0.012, u - f * (1 - fill) * k / n); };
@@ -79,9 +72,8 @@ export function geometry(cfg) {
   }
   // 弯、歪：把摆在直树上的点挪到真正的位置
   g.warp = p => { const k = (p[1] - YB) / H; if (warp) warp(p); p[0] += leanX * k; p[2] += leanZ * k; return p; };
-  g.bent = !!warp; g.at = g.hang ? (d, th) => g.warp(g.hang(d, th)) : (d, th, extra = 0) => { const u = g.snap(g.map(form === 'heart' ? 0.16 + 0.84 * d : d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.3 : 0), Math.sin(th) * r]); };
-  g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); if (form === 'bend') g.tip[1] -= 0.05;
-  if (form === 'heart') { g.flip = 1; g.trunk = 0; g.top0 = [g.tip[0], g.tip[1] + 0.1, g.tip[2]]; g.tip = [0, YB, 0]; }   // 爱心：树顶挂在最下面的尖上，树从两瓣往下长
+  g.bent = !!warp; g.at = g.hang ? (d, th) => g.warp(g.hang(d, th)) : (d, th, extra = 0) => { const u = g.snap(g.map(d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.3 : 0), Math.sin(th) * r]); };
+  g.tip = g.tip0 ? g.tip0.slice() : g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); if (form === 'bend') g.tip[1] -= 0.05;
   if (form !== 'cone') { let a = 9, b = -9, w = 0; for (let i = 0; i <= 40; i++) for (let j = 0; j < 16; j++) { const u = i / 40, th = j / 16 * TAU, r = g.env(u), p = g.warp([Math.cos(th) * r, YB + u * H, Math.sin(th) * r]); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   if (g.placed) { let a = 9, b = -9, w = 0, r = 1; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { const p = g.rib(q(), q(), q(), 0.5); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   return g;
@@ -91,7 +83,34 @@ export function geometry(cfg) {
 // hang：挂件挂在哪儿；path：珠链、丝带、灯串怎么走
 const hash = (x, k) => frac(Math.sin(x * 127.1 + k * 311.7) * 43758.5453), bell = (x, k) => (hash(x, k) + hash(x, k + 1) + hash(x, k + 2) - 1.5) / 1.5;
 const GOLD = [0.62, 0.4, 0.13], PALE = [0.62, 0.6, 0.52];
+let HR = null;   // 立体心形的表面，只算一次
 const PLACED = {
+  // 爱心：一颗真正鼓起来的立体的心（不是平面图形拉厚），表面长满一簇簇针叶。它不转，只发光
+  heart(s, H, YB) {
+    const NT = 72, NP = 128, depth = 0.5 + 0.35 * s.curve, sx = s.w * 0.86, sy = H * 0.39, sz = s.w * depth, R = HR || new Float32Array((NT + 1) * NP), cy = YB + sy * 1.24;
+    // 经典的立体心形曲面 (x²+y²+z²-1)³ = (x²+0.06z²)y³：从中心往每个方向量到表面有多远
+    if (!HR) for (let i = 0; i <= NT; i++) for (let j = 0; j < NP; j++) { const el = (i / NT - 0.5) * Math.PI, az = j / NP * TAU, y = Math.sin(el), c = Math.cos(el), x = c * Math.cos(az), z = c * Math.sin(az), b = 2.6 * (x * x + 0.02 * z * z) * y * y * y; let lo = 0.2, hi = 2.2; for (let k = 0; k < 26; k++) { const r = (lo + hi) / 2; Math.pow(r * r - 1, 3) - b * Math.pow(r, 5) > 0 ? hi = r : lo = r; } R[i * NP + j] = lo; }
+    HR = R;
+    const rad = (el, az) => { const a = clamp((el / Math.PI + 0.5) * NT, 0, NT - 1e-4), b = frac(az / TAU) * NP, i = a | 0, j = b | 0, f = a - i, g = b - j, k = (j + 1) % NP; return (R[i * NP + j] * (1 - g) + R[i * NP + k] * g) * (1 - f) + (R[(i + 1) * NP + j] * (1 - g) + R[(i + 1) * NP + k] * g) * f; };
+    const at = (el, az, m = 1) => { const r = rad(el, az), y0 = Math.sin(el) * r, dn = clamp(-y0, 0, 1), h = m * (y0 < 0 ? rad(0, az) * Math.pow(1 - Math.pow(dn, 1.3), 0.9) : Math.cos(el) * r); return [Math.cos(az) * h * sx, cy + y0 * m * sy * (1 + 0.24 * dn), Math.sin(az) * h * sz]; };   // 下半边顺着收到一个尖
+    const nor = (el, az) => { const e = 0.03, a = at(el - e, az), b = at(el + e, az), c = at(el, az - e), d = at(el, az + e), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], p = at(el, az), l = Math.hypot(...n) || 1, sg = n[0] * p[0] + n[1] * (p[1] - cy) + n[2] * p[2] < 0 ? -1 : 1; return n.map(q => q * sg / l); };
+    // 按面积均匀撒：先算出每一小格有多大
+    const cdf = new Float32Array(NT * NP + 1); for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) { const e = (k, l) => at((k / NT - 0.5) * Math.PI, l / NP * TAU), a = e(i, j), b = e(i + 1, j), c = e(i, j + 1), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; cdf[i * NP + j + 1] = cdf[i * NP + j] + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); }
+    const T = cdf[NT * NP], spot = (x, p, q) => { let lo = 0, hi = NT * NP; const t = x * T; while (hi - lo > 1) { const m = (lo + hi) >> 1; cdf[m] <= t ? lo = m : hi = m; } return [((Math.floor(lo / NP) + p) / NT - 0.5) * Math.PI, (lo % NP + q) / NP * TAU]; };
+    const NN = []; const nAt = (el, az) => { const i = clamp(((el / Math.PI + 0.5) * NT) | 0, 0, NT - 1), j = (frac(az / TAU) * NP) | 0, k = i * NP + j; return NN[k] || (NN[k] = nor(((i + 0.5) / NT - 0.5) * Math.PI, (j + 0.5) / NP * TAU)); };
+    const M = 1900, len = 0.08 + 0.04 * s.full, tuft = []; for (let i = 0; i < M; i++) { const [el, az] = spot((i + hash(i, 1)) / M, hash(i, 2), hash(i, 3)), n = nor(el, az), d = [n[0] + (hash(i, 4) - 0.5) * 0.9, n[1] * 0.8 - 0.25 + (hash(i, 5) - 0.5) * 0.7, n[2] + (hash(i, 6) - 0.5) * 0.9], l = Math.hypot(...d); tuft.push([at(el, az, 0.95), d.map(q => q / l), n, len * (0.6 + 0.8 * hash(i, 7))]); }
+    const U = y => clamp((y - (cy - sy * 1.24)) / (sy * 2.55), 0, 1), lowEl = -Math.PI / 2 + 0.02, tip = at(lowEl, 0);
+    const front = th => Math.sin(th) < -0.1 ? -th : th;   // 不转了，挂饰都挂在看得见的这一面
+    return {
+      still: 1, flip: 1, face: front, tip0: [0, tip[1] - 0.1, 0], top0: [0, at(Math.PI / 2 - 0.02, 0)[1] + 0.1, 0],
+      rib(x, v, q, e) { let p, n, a;
+        if (e < 0.6) { const t = tuft[Math.floor(hash(x, 11) * M) % M], k = Math.pow(v, 0.8), w = 0.012 + 0.028 * k; n = t[2]; p = [t[0][0] + t[1][0] * t[3] * k + bell(q, 12) * w, t[0][1] + t[1][1] * t[3] * k + bell(q, 15) * w, t[0][2] + t[1][2] * t[3] * k + bell(q, 18) * w]; a = 0.4 + 0.6 * k; }
+        else { const [el, az] = spot(x, v, q), m = 0.9 + 0.1 * hash(q, 21); n = nAt(el, az); p = at(el, az, m); a = (m - 0.9) * 6 + 0.35; }
+        p.push(U(p[1]), a, Math.atan2(p[2], p[0]), null); p[9] = n; return loosen(p, x, s.wild * 0.8); },
+      hang(d, th) { const v = 1 - (1 - d) * (1 - d), el = Math.asin(clamp(-0.5 + 1.34 * v, -0.95, 0.9)); return at(el, front(th), 1.0); },
+      clear(c, r) { const az = Math.atan2(c[2] / sz, c[0] / sx); let lo = -1.5, hi = 0.9; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; at(m, az)[1] < c[1] ? lo = m : hi = m; } const q = at(lo, az), m = Math.hypot(q[0], q[2]) + r, k = Math.hypot(c[0], c[2]) || 1; return k < m ? [c[0] * m / k, c[1], c[2] * m / k] : c; },   // 别让球陷进心里
+      path(t, turns) { const th = t * turns * TAU, p = at(-1.05 + 1.95 * t + 0.03 * Math.sin(th * 4), th, 1.03); return [p[0], p[1], p[2], th, U(p[1])]; } };
+  },
   // 灯串塔：一根根细灯串从树尖拉到地上，整个微微拧着
   strings(s, H, YB) {
     const n = 2 * Math.round(11 * s.full), twist = turnsOf(s) * TAU, ex = 1.18 * s.curve / 0.95, rad = u => (s.w * Math.pow(1 - u, ex) + 0.012) * (1 - 0.24 * s.droop * Math.sin(Math.PI * u));

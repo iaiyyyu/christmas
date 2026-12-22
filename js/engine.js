@@ -120,7 +120,7 @@ export const DEFAULT = {
 
 // ---------- 着色器 ----------
 const VS = `attribute vec4 a_a,a_b,a_c;attribute vec2 a_d;
-uniform float u_t,u_now,u_e,u_es,u_rot,u_tilt,u_k,u_asp,u_f,u_D,u_pass,u_ig,u_sky,u_tl,u_td,u_loop,u_tw,u_yo,u_topnat,u_own,u_tmode,u_snowA,u_wind,u_starA,u_bokA,u_glit,u_sc,u_fat,u_ts,u_dk;uniform vec3 u_amb;
+uniform float u_t,u_now,u_e,u_es,u_rot,u_tilt,u_k,u_asp,u_f,u_D,u_pass,u_ig,u_sky,u_tl,u_td,u_loop,u_tw,u_yo,u_topnat,u_own,u_tmode,u_snowA,u_wind,u_starA,u_bokA,u_glit,u_sc,u_fat,u_ts,u_dk,u_still;uniform vec3 u_amb;
 uniform vec2 u_res,u_off,u_fs,u_fo;uniform vec3 u_c0,u_p0,u_topc;
 varying vec4 v_c;varying float v_k;
 vec3 roty(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);}
@@ -161,7 +161,7 @@ void run(){
     float tt=u_es-TB,on=smoothstep(1.,2.,tt);if(on<.01)return;vec3 q;float a;
     if(u_tmode<1.5){float ph=fract(u_t/1.5+sd);float th=sd*6.2832*7.,zz=a_d.y*2.-1.,ww=sqrt(1.-zz*zz);vec3 dir=vec3(ww*cos(th),zz,ww*sin(th));
       dir.y*=1.25;q=C0+dir*(.06+ph*.62)*u_ts+vec3(0.,-ph*ph*.06,0.);float tw=.55+.45*sin(u_t*qf(9.)+sd*70.);a=pow(1.-ph,1.7)*smoothstep(0.,.08,ph)*tw*1.4;}
-    else{float ph=fract(u_t)-.06;if(ph<0.)return;q=C0+roty(p,sin(u_t*qf(.45))*.55)*(1.09+ph*1.1)*u_ts;a=exp(-ph*3.6)*smoothstep(0.,.04,ph)*.55;}
+    else{float ph=fract(u_t)-.06;if(ph<0.)return;q=C0+roty(p,sin(u_t*qf(.45))*.55*(1.-u_still))*(1.09+ph*1.1)*u_ts;a=exp(-ph*3.6)*smoothstep(0.,.04,ph)*.55;}
     vec3 v=tl(q);gl_Position=proj(v);gl_PointSize=min(psz(sz,v),30.);v_c=vec4(u_tmode>1.5?gcol:mix(col,gcol,.45),a*on);v_k=4.;return;}
   if(kind>14.5){if(u_tmode<.5||u_tmode>1.5)return;   // 北极星的十字光芒
     float tt=u_es-TB;gl_Position=proj(tl(C0));gl_PointSize=min(u_res.y*.62*gp*u_ts,1024.);
@@ -188,9 +188,9 @@ void run(){
     if(a<.003)return;
     vec3 v=tl(q);gl_Position=proj(v);gl_PointSize=min(psz(sz,v),40.);v_c=vec4(col,a);v_k=4.;return;}
   if(kind>8.5){                                    // 树顶：从光点里转着舒展开
-    float sa=sin(u_t*qf(.45))*.55;float tt=u_es-TB;
+    float sa=sin(u_t*qf(.45))*.55*(1.-u_still);float tt=u_es-TB;
     float m=smoothstep(0.,1.1,tt-.25*a_d.y*length(p.xy)/.2);float sw=(1.-m)*(1.-m)*2.2;
-    float bt=u_tmode>1.5?beat():0.;
+    float bt=u_tmode>1.5?beat()*(1.-u_still):0.;
     vec3 q=roty(roty(p,sw),sa)*m*(1.+.085*bt)*u_ts+C0;vec3 v=tl(q);
     vec3 n=tl(roty(col,sa));
     if(tt<0.||n.z<.02&&m>.9)return;
@@ -224,9 +224,11 @@ void run(){
   vec3 pr=roty(p,u_rot);vec3 v=tl(pr);
   gl_Position=proj(v);
   if(opaque){
-    vec3 n=normalize(vec3(p.x,.45*length(p.xz)+.12,p.z));n=tl(roty(n,u_rot));
+    vec3 n=normalize(vec3(p.x,.45*length(p.xz)+.12,p.z));
+    if(a_d.y>.5){float m=a_d.y-1.,s=1.;if(m>4095.5){m-=4096.;s=-1.;}float a=floor(m/64.),b=m-a*64.;n.xy=vec2(a,b)/31.5-1.;n.z=s*sqrt(max(0.,1.-dot(n.xy,n.xy)));}   // 立体的爱心带着自己的朝向，受光才是圆鼓鼓的
+    n=tl(roty(n,u_rot));
     vec3 L=normalize(vec3(-.55,.65,.55));
-    float dif=max(dot(n,L),0.);float rim=pow(1.-max(n.z,0.),3.)*smoothstep(-.2,.6,n.y+.3);
+    float dif=max(dot(n,L),0.);if(a_d.y>.5){dif=clamp(.26+.86*dot(n,normalize(vec3(-.42,.42,.8))),0.,1.08);col*=1.4;}float rim=pow(1.-max(n.z,0.),3.)*smoothstep(-.2,.6,n.y+.3);
     float ao=mix(.28,1.,smoothstep(.2,1.,rho));
     ao=mix(ao,1.,min(.5,u_amb.g*1.2));vec3 c=col*(vec3(.09,.13,.19)+u_amb+vec3(1.,.88,.66)*pow(dif,1.5)*1.7)*ao;
     c+=vec3(.18,.32,.5)*rim*.3*ao*(kind<1.5?1.:.4);
@@ -546,7 +548,7 @@ export class TreeEngine {
       const o = i * PS, d = i * 14, type = A[o];
       let x = 0, y = 0, z = 0, rho = 0, show = 1, lean = true;
       if (g.rib && (type <= 2 || type === 4)) {   // 光带树：所有的针叶都排到一条绕上去的带子上
-        const h = A[o + 12], a5 = A[o + (type === 2 ? 4 : 6)] * 991.7, q = g.rib(A[o + 13], (h * 613.3) % 1, a5 - Math.floor(a5), h); x = q[0]; y = q[1]; z = q[2]; rho = g.placed ? 0.25 + 0.75 * clamp(q[4], 0, 1) : 0.7 + 0.3 * q[4]; if (g.placed) D[d + 9] = this.reachT(q[3]) + 0.1 + ((h * 97.7) % 1) * 0.35;
+        const h = A[o + 12], a5 = A[o + (type === 2 ? 4 : 6)] * 991.7, q = g.rib(A[o + 13], (h * 613.3) % 1, a5 - Math.floor(a5), h); x = q[0]; y = q[1]; z = q[2]; rho = g.placed ? 0.25 + 0.75 * clamp(q[4], 0, 1) : 0.7 + 0.3 * q[4]; if (g.placed) D[d + 9] = this.reachT(q[3]) + 0.1 + ((h * 97.7) % 1) * 0.35; D[d + 13] = q[9] ? 1 + Math.round((q[9][0] + 1) * 31.5) * 64 + Math.round((q[9][1] + 1) * 31.5) + (q[9][2] < 0 ? 4096 : 0) : 0;
       } else if (type === 0 || type === 1) {
         const b = A[o + 1], L = bL[b], rise = bR[b], dr = bD[b], cu = bC[b];
         const t = A[o + 2];
@@ -570,7 +572,7 @@ export class TreeEngine {
         if (!vis[an]) show = 0;
         if (type === 7) { const k = g.bent || g.rib ? 1 : A[o + 2]; x = D[ad] * k; y = D[ad + 1] - 0.02; z = D[ad + 2] * k; }
         else { x = D[ad] + A[o + 2]; y = D[ad + 1] + A[o + 3]; z = D[ad + 2] + A[o + 4]; }
-        rho = Math.min(1, D[ad + 7] + (type === 6 ? 0.15 : 0));
+        rho = Math.min(1, D[ad + 7] + (type === 6 ? 0.15 : 0)); if (g.still) D[d + 13] = D[ad + 13]; if (g.placed) D[d + 9] = D[ad + 9] + (type === 5 ? 0.05 : type === 6 ? 0.4 : type === 7 ? 1.2 : 1.6);   // 等它所在的那根枝长好了再出现
         if (type === 5 && A[o + 5] >= snowA) show = 0;
         if (type === 6 && A[o + 5] >= nBer) show = 0;
         if (type === 7 && A[o + 5] >= nLit) show = 0;
@@ -621,9 +623,9 @@ export class TreeEngine {
 
   // 挂件：每个都记着它挂在树的哪个高度 u、哪个方向 th；真正的挂点是那附近的一颗针叶（或那条光带），从那里垂下来，不会悬空
   decoFrame(d, k = 1.7) {
-    const g = this.geo, sc = k * (d.s || 1), h = d.h || 0, out = [Math.cos(d.th), 0, Math.sin(d.th)], tan = [-Math.sin(d.th), 0, Math.cos(d.th)];
+    const g = this.geo, sc = k * (d.s || 1), h = d.h || 0, th = g.face ? g.face(d.th) : d.th, out = [Math.cos(th), 0, Math.sin(th)], tan = [-Math.sin(th), 0, Math.cos(th)];
     let a = g.at(d.u, d.th); if (!g.rib) { a[1] += h * 0.8; a = this.hook(d, a, h); }
-    const o = 0.012 * sc; return { c: [a[0] + out[0] * o, a[1] - h, a[2] + out[2] * o], out, tan };
+    const o = 0.012 * sc, c = [a[0] + out[0] * o, a[1] - h, a[2] + out[2] * o]; return { c: g.clear ? g.clear(c, 0.015 * sc) : c, out, tan };
   }
   // 离目标最近、又在外面一点的针叶。选定以后一直挂在它上面，调树形时跟着那根枝走
   hook(d, a, h) {
@@ -721,7 +723,7 @@ export class TreeEngine {
     const fr = this.frame(o.mode), P = this.pos();
     set('u_sc', P.s); set('u_ts', this.cfg.topSize || 1); gl.uniform2f(this.u(pT, 'u_off'), P.x, P.y); gl.uniform2f(this.u(pT, 'u_fs'), fr.w / W, fr.h / H); gl.uniform2f(this.u(pT, 'u_fo'), (fr.x + fr.w / 2) / W * 2 - 1, 1 - (fr.y + fr.h / 2) / H * 2);
     set('u_asp', fr.w / fr.h); set('u_f', this.F); set('u_D', this.D); set('u_ig', clamp((o.es - (this.TL + this.TD) - 1.2) * 1.2, 0, 1) * (this.cfg.top === 'none' ? 0 : 1));
-    set('u_sky', o.sky); set('u_tl', this.TL); set('u_td', this.TD); set('u_loop', o.loop || 0); set('u_tw', this.cfg.twinkle ? 1 : 0); set('u_yo', this.yo);
+    set('u_sky', o.sky); set('u_tl', this.TL); set('u_td', this.TD); set('u_loop', o.loop || 0); set('u_tw', this.cfg.twinkle ? 1 : 0); set('u_still', this.geo.still ? 1 : 0); set('u_yo', this.yo);
     const bg = { ...DEFAULT.bg, ...(this.cfg.bg || {}) };
     set('u_snowA', bg.snow); set('u_wind', bg.wind); set('u_starA', bg.stars); set('u_bokA', bg.bokeh); set('u_glit', bg.glitter);
     set('u_topnat', this.cfg.metal === 'natural' ? 1 : 0); set('u_own', this.cfg.top === 'mine' ? 1 : 0); set('u_tmode', this.cfg.top === 'north' ? 1 : this.cfg.top === 'heart' ? 2 : 0);
@@ -763,7 +765,8 @@ export class TreeEngine {
   loop(now) {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
     { const to = this.bare && this.bare() ? 0 : 1; this.dk = this.dk == null ? to : clamp(this.dk + Math.sign(to - this.dk) * dt * 2.6, Math.min(this.dk, to), Math.max(this.dk, to)); }
-    if (!this.drag && this.auto && this.geo && this.geo.bent) {   // 爱心、弯弯树从侧面看不出样子：不转圈，正面左右轻轻摆
+    if (this.geo && this.geo.still) { if (!this.drag) { this.vel = 0; this.rot += (Math.round(this.rot / TAU) * TAU - this.rot) * Math.min(1, dt * 4); } }   // 爱心不动；用手指转开了，松手就回到正面
+    else if (!this.drag && this.auto && this.geo && this.geo.bent) {   // 爱心、弯弯树从侧面看不出样子：不转圈，正面左右轻轻摆
       const T = TAU; this.sw = (this.sw || 0) + dt * 0.42; this.vel = 0; this.rot += (Math.round(this.rot / T) * T + 0.5 * Math.sin(this.sw) - this.rot) * Math.min(1, dt * 1.8); }
     else if (!this.drag && this.auto) { this.vel += (0.09 - this.vel) * dt * 0.7; this.rot += this.vel * dt; }
     else if (!this.drag) { this.vel *= Math.exp(-dt * 4); this.rot += this.vel * dt; }
@@ -780,7 +783,7 @@ export class TreeEngine {
   // ---------- 导出 ----------
   // 录视频：先 beginFilm 把画布换成要的尺寸，再一帧帧 film(秒)，最后 endFilm 恢复
   beginFilm(w, h, inset = 0, top = 0) { this.paused = true; this.exporting = true; this.exInset = inset; this.exTop = top; this.keepRot = this.rot; this.resize(w, h); }
-  film(sec, rot, t0 = 60) { this.rot = this.geo.bent ? 0.5 * Math.sin(sec * 0.45 - 0.6) : rot; this.draw({ t: t0 + sec, now: 1e7, e: sec, es: sec, sky: 1, mode: 0 }); }
+  film(sec, rot, t0 = 60) { this.rot = this.geo.still ? 0 : this.geo.bent ? 0.5 * Math.sin(sec * 0.45 - 0.6) : rot; this.draw({ t: t0 + sec, now: 1e7, e: sec, es: sec, sky: 1, mode: 0 }); }
   endFilm() { this.exporting = false; this.exInset = this.exTop = 0; this.rot = this.keepRot; this.resize(); this.paused = false; this.paint(); }
   renderOffscreen(w, h, frames, mode = 1) {   // frames: [{t}]，返回每帧去预乘的 RGBA（上下已翻正）。透明图只导出树本身，不管它被挪到哪儿
     const gl = this.gl; this.paused = true; this.exporting = true; this.neutral = mode !== 0;
