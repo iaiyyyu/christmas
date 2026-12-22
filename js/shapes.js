@@ -431,11 +431,13 @@ export const BASES = { none: { name: '不要' }, gifts: { name: '礼物堆' } };
 // 礼物围着树脚摆一圈，有大有小、有前有后。种类 14：不跟着树转
 export function basePoints(g, type, R, Q, small) {
   const o = []; if (type !== 'gifts') return o;
-  const y0 = g.YB - 0.3, k = small ? 1.35 : 1, step = 0.0135 * k, ps = 2.1 * k, push = (p, c, gl, n, s) => o.push([p[0], p[1], p[2], 14, ...c, gl, ...n, s, 0]);
+  const y0 = g.YB - 0.1, k = small ? 1.35 : 1, step = 0.0135 * k, ps = 2.1 * k, push = (p, c, gl, n, s) => o.push([p[0], p[1], p[2], 14, ...c, gl, ...n, s, 0]);
   const C = DECO_COLORS, look = [[C.red, C.gold], [C.green, C.champ], [C.champ, C.wine], [C.blue, C.silver], [C.white, C.red], [C.wine, C.gold], [C.gold, C.red], [C.silver, C.blue]];
-  const r0 = g.foot, n = Math.max(8, Math.min(18, Math.round(TAU * r0 / 0.5))), set = [];
-  for (let i = 0; i < n; i++) { const big = i % 3 !== 1; set.push([(i + (R() - 0.5) * 0.35) / n * TAU + 0.2, r0 * (big ? 0.96 : 1.02) + (R() - 0.3) * 0.12, big ? 0.17 + R() * 0.05 : 0.115 + R() * 0.03, big ? 0.17 + R() * 0.13 : 0.12 + R() * 0.14, ...look[(i * 3 + (i / 8 | 0)) % look.length], 0]);
-    if (i % 4 === 0) { const q = set[set.length - 1]; q[3] = Math.min(q[3], 0.2); set.push([q[0] + 0.02, q[1], 0.1, 0.1 + R() * 0.03, ...look[(i * 3 + 4) % look.length], q[3]]); } }   // 有几个上面再叠一个小的
+  // 摆在树的外围，和树脚一样高，从两侧一直围到后面。正前方空着：那里离镜头近，放了东西看着会像压在树下面
+  const r0 = g.foot * 1.04 + 0.2, gap = 0.86, arc = TAU - gap * 2, n = Math.max(9, Math.min(20, Math.round(arc * r0 / 0.42))), set = [];
+  for (let i = 0; i < n; i++) { const t = (i + 0.5 + (R() - 0.5) * 0.3) / n, a = Math.PI / 2 + gap + t * arc, end = Math.min(t, 1 - t) * 2, big = i % 3 !== 1, k2 = (0.76 + 0.24 * Math.min(1, end * 5)) * 1.14, side = Math.sin(a) > -0.5;
+    set.push([a, r0 + (big ? 0 : 0.07) + (R() - 0.5) * 0.1, (big ? 0.17 + R() * 0.05 : 0.12 + R() * 0.03) * k2, (big ? 0.2 + R() * 0.17 : 0.16 + R() * 0.18) * k2, ...look[(i * 5 + 1) % look.length], 0]);
+    if (big && side && end > 0.1) { const q = set[set.length - 1]; q[3] = Math.min(q[3], 0.25); set.push([q[0] + (R() - 0.5) * 0.06, q[1], 0.11 + R() * 0.03, 0.12 + R() * 0.08, ...look[(i * 5 + 4) % look.length], q[3]]); } }   // 两侧叠高一点
   for (const [a, d, hw, h, c1, c2, up] of set) { const cx = Math.cos(a) * d, cz = Math.sin(a) * d, ry = R() * 1.2 - 0.6 - a, ca = Math.cos(ry), sa = Math.sin(ry), hd = hw * (0.8 + 0.25 * R()), Y = y0 + up, bw = hw * 0.17;
     const face = (nx, ny, nz, A, B, pos) => { for (let u = -A; u <= A; u += step) for (let v = -B; v <= B; v += step) { const q = pos(u, v), rib = ny ? Math.abs(u) < bw || Math.abs(v) < bw : Math.abs(u) < bw; push([cx + q[0] * ca - q[2] * sa, Y + q[1], cz + q[0] * sa + q[2] * ca], rib ? c2 : c1, rib ? 0.75 : 0.25, [nx * ca - nz * sa, ny, nx * sa + nz * ca], ps); } };
     for (const m of [1, -1]) { face(0, 0, m, hw, h / 2, (u, v) => [u, h / 2 + v, m * hd]); face(m, 0, 0, hd, h / 2, (u, v) => [m * hw, h / 2 + v, u]); }

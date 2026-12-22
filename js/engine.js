@@ -379,8 +379,8 @@ export class TreeEngine {
   fit() {
     if (!this.geo) { this.K = 1; this.yo = 0.12; return; }
     const g = this.geo, fr = this.frame(), asp = fr.w / fr.h;
-    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - (this.cfg.base === 'gifts' ? 0.42 : 0.18), yc = (top + bot) / 2, hh = (top - bot) / 2;
-    const halfW = Math.max((g.box ? g.box[2] : g.w) * 1.08 + 0.12, this.cfg.base === 'gifts' ? g.foot + 0.34 : 0);
+    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - (this.cfg.base === 'gifts' ? 0.24 : 0.18), yc = (top + bot) / 2, hh = (top - bot) / 2;
+    const halfW = Math.max((g.box ? g.box[2] : g.w) * 1.08 + 0.12, this.cfg.base === 'gifts' ? g.foot * 1.04 + 0.44 : 0);
     this.yo = -yc; this.bot = bot;
     const Dn = this.D - halfW * 0.75;   // 前面的枝离镜头更近，看起来更大，按近处算
     this.K = Math.min(1.2, 0.94 * Dn / (hh * this.F), 0.92 * Dn * asp / (halfW * this.F));
