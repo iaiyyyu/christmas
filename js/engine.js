@@ -764,7 +764,7 @@ export class TreeEngine {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
     { const to = this.bare && this.bare() ? 0 : 1; this.dk = this.dk == null ? to : clamp(this.dk + Math.sign(to - this.dk) * dt * 2.6, Math.min(this.dk, to), Math.max(this.dk, to)); }
     if (!this.drag && this.auto && this.geo && this.geo.bent) {   // 爱心、弯弯树从侧面看不出样子：不转圈，正面左右轻轻摆
-      const T = this.geo.form === 'heart' ? Math.PI : TAU; this.sw = (this.sw || 0) + dt * 0.42; this.vel = 0; this.rot += (Math.round(this.rot / T) * T + 0.5 * Math.sin(this.sw) - this.rot) * Math.min(1, dt * 1.8); }
+      const T = TAU; this.sw = (this.sw || 0) + dt * 0.42; this.vel = 0; this.rot += (Math.round(this.rot / T) * T + 0.5 * Math.sin(this.sw) - this.rot) * Math.min(1, dt * 1.8); }
     else if (!this.drag && this.auto) { this.vel += (0.09 - this.vel) * dt * 0.7; this.rot += this.vel * dt; }
     else if (!this.drag) { this.vel *= Math.exp(-dt * 4); this.rot += this.vel * dt; }
     this.paint(now);

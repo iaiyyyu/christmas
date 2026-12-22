@@ -80,7 +80,7 @@ export function geometry(cfg) {
   // 弯、歪：把摆在直树上的点挪到真正的位置
   g.warp = p => { const k = (p[1] - YB) / H; if (warp) warp(p); p[0] += leanX * k; p[2] += leanZ * k; return p; };
   g.bent = !!warp; g.at = g.hang ? (d, th) => g.warp(g.hang(d, th)) : (d, th, extra = 0) => { const u = g.snap(g.map(d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.3 : 0), Math.sin(th) * r]); };
-  g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { heart: 0.46, bend: -0.05 }[form] || 0;   // 树顶放在哪儿：爱心从凹口里露出来，弯弯树挂在梢头
+  g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { heart: 0.2, bend: -0.05 }[form] || 0; if (form === 'heart') g.tip[2] += 0.63 * s.w * (0.34 + 0.24 * s.curve);   // 树顶放在哪儿：爱心的坐进两瓣中间的凹口，靠前一点才不会被枝叶埋住；弯弯树挂在梢头
   if (form !== 'cone') { let a = 9, b = -9, w = 0; for (let i = 0; i <= 40; i++) for (let j = 0; j < 16; j++) { const u = i / 40, th = j / 16 * TAU, r = g.env(u), p = g.warp([Math.cos(th) * r, YB + u * H, Math.sin(th) * r]); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   if (g.placed) { let a = 9, b = -9, w = 0, r = 1; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { const p = g.rib(q(), q(), q(), 0.5); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   return g;
