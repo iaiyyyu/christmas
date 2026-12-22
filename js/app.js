@@ -131,6 +131,7 @@ $$('nav button').forEach(b => b.addEventListener('click', () => {
   if (activeTab === 'deco') hint('点树上的位置挂上去'); else $('#hint').classList.remove('on');
 }));
 
+eng.bare = () => activeTab === 'shape' && !GB.contains('preview');   // 选树形时先不显示挂饰，看清楚树本身；预览、送人和别的页都照常显示
 const syncers = []; function sync() { syncers.forEach(f => f()); }
 const press = (el, get) => syncers.push(() => el.querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === String(get()))));
 function buttons(el, cls, items, get, set) {   // items: [key, 文字, 图(可选)]

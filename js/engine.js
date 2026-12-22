@@ -120,7 +120,7 @@ export const DEFAULT = {
 
 // ---------- 着色器 ----------
 const VS = `attribute vec4 a_a,a_b,a_c;attribute vec2 a_d;
-uniform float u_t,u_now,u_e,u_es,u_rot,u_tilt,u_k,u_asp,u_f,u_D,u_pass,u_ig,u_sky,u_tl,u_td,u_loop,u_tw,u_yo,u_topnat,u_own,u_tmode,u_snowA,u_wind,u_starA,u_bokA,u_glit,u_sc,u_fat,u_ts;uniform vec3 u_amb;
+uniform float u_t,u_now,u_e,u_es,u_rot,u_tilt,u_k,u_asp,u_f,u_D,u_pass,u_ig,u_sky,u_tl,u_td,u_loop,u_tw,u_yo,u_topnat,u_own,u_tmode,u_snowA,u_wind,u_starA,u_bokA,u_glit,u_sc,u_fat,u_ts,u_dk;uniform vec3 u_amb;
 uniform vec2 u_res,u_off,u_fs,u_fo;uniform vec3 u_c0,u_p0,u_topc;
 varying vec4 v_c;varying float v_k;
 vec3 roty(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);}
@@ -167,7 +167,7 @@ void run(){
     float tt=u_es-TB;gl_Position=proj(tl(C0));gl_PointSize=min(u_res.y*.62*gp*u_ts,1024.);
     v_c=vec4(mix(col,gcol,.45),smoothstep(.8,1.8,tt)*(.78+.22*sin(u_t*qf(2.6))*sin(u_t*qf(1.1)+1.)));v_k=15.;return;}
   if(kind>12.5){                                   // 挂件：有光泽的实体
-    float pop=clamp((u_now-a_d.y)/.35,0.,1.);pop=pop<1.?back(pop):1.;
+    float pop=clamp((u_now-a_d.y)/.35,0.,1.);pop=(pop<1.?back(pop):1.)*u_dk;
     float hh=clamp((p.y-u_p0.y)/(u_c0.y-u_p0.y),0.,.999),ta=u_tl+u_td*(1.-pow(1.-hh,.4545))+.55;pop*=smoothstep(ta,ta+.4,u_e);if(pop<.01)return;
     vec3 v=tl(roty(p,u_rot));vec3 n=tl(roty(a_c.xyz,u_rot));
     vec3 L=normalize(vec3(-.55,.65,.55)),Hh=normalize(L+vec3(0.,0.,1.));
@@ -243,7 +243,7 @@ void run(){
   float tw=1.;
   if(kind>2.5&&kind<3.5){float ph=sin(u_t*qf(.25+fract(sd*7.3)*.45)+sd*40.);
     tw=u_tw<.5?.85:fract(sd*3.7)<.65?pow(smoothstep(-.6,1.,ph),1.6):.72+.28*ph;
-    al=1.7*tw*grow;sz*=1.1;if(u_pass>1.5){al=.085*tw*grow;sz*=6.;}}
+    al=1.7*tw*grow*u_dk;sz*=1.1;if(u_pass>1.5){al=.085*tw*grow*u_dk;sz*=6.;}}
   else if(kind<4.5){tw=pow(max(0.,sin(u_t*qf(.9+sd*1.8)+sd*80.)),12.);al=2.*tw*grow;sz*=1.+tw*(u_tw>.5?1.2:.6);}
   float front=smoothstep(-1.4,1.,v.z);
   v_c=vec4(col,al*mix(.5,1.,front));
@@ -535,7 +535,7 @@ export class TreeEngine {
       const b = B[i]; let u = g.snap(g.mapB(b.u0), b.th);
       if (s.tiers > 0) { const f = (u * g.nT + g.ph) % 1; u = Math.max(0.02, u - (f / g.nT) * s.tiers * 0.28); }
       bu[i] = u; bV[i] = b.rank < showB ? 1 : 0; bE[i] = Math.max(env(u) * 1.1, 0.06);
-      bL[i] = env(u) * (0.82 + 0.26 * b.rL * g.wildK + wob(b.th) * (1 - u)) * (b.rLong < 0.07 * g.wildK ? 1.22 : 1);
+      bL[i] = env(u) * (0.82 + 0.26 * b.rL * g.wildK + wob(b.th) * (1 - u)) * (b.rLong < 0.07 * g.wildK ? 1.22 : 1); bL[i] = Math.min(bL[i], env(u) * (1.06 + 0.12 * s.wild));   // 再随性，也只在轮廓外面一点点
       bY[i] = YB + u * H; bR[i] = (0.12 - u * 0.06) * (1.5 - g.droop); bD[i] = (0.18 + 0.12 * b.dR) * dS; bC[i] = (0.1 + 0.1 * b.cR) * (0.5 + g.droop); bS[i] = g.shade(u, b.th);
       bX[i] = Math.cos(b.th); bZ[i] = Math.sin(b.th);
     }
@@ -727,12 +727,12 @@ export class TreeEngine {
     set('u_topnat', this.cfg.metal === 'natural' ? 1 : 0); set('u_own', this.cfg.top === 'mine' ? 1 : 0); set('u_tmode', this.cfg.top === 'north' ? 1 : this.cfg.top === 'heart' ? 2 : 0);
     set3('u_c0', this.c0); set3('u_p0', this.p0); set3('u_topc', metal.c);
     gl.uniform2f(this.u(pT, 'u_res'), fr.w, fr.h); const am = this.ambient(o.mode); set3('u_amb', am); set('u_fat', am[1] > 0.02 ? (this.small ? 1.85 : 1.45) : 1.12);
-    const lists = [this.tree, this.deco, this.extra];
+    const dk = this.exporting || this.dk == null ? 1 : this.dk, lists = dk > 0.01 ? [this.tree, this.deco, this.extra] : [this.tree];   // dk：挂饰露出来多少（选树形时先收起来）
     const passes = [[0, () => { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); }],
       [1, () => { gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); }],
       [2, () => { gl.disable(gl.DEPTH_TEST); }]];
     for (const [pass, setup] of passes) { setup(); set('u_pass', pass);
-      for (const m of lists) { if (!m.n) continue; this.attrs(pT, m.dyn, [['a_a', 4, 0]], 4); this.attrs(pT, m.stat, [['a_b', 4, 0], ['a_c', 4, 4], ['a_d', 2, 8]], 10); gl.drawArrays(gl.POINTS, 0, m.n); } }
+      for (const m of lists) { if (!m.n) continue; set('u_dk', m === this.tree ? 1 : dk * dk * (3 - 2 * dk)); this.attrs(pT, m.dyn, [['a_a', 4, 0]], 4); this.attrs(pT, m.stat, [['a_b', 4, 0], ['a_c', 4, 4], ['a_d', 2, 8]], 10); gl.drawArrays(gl.POINTS, 0, m.n); } }
     gl.depthMask(true); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     this.off(pT, ['a_a', 'a_b', 'a_c', 'a_d']);
     this.quad(this.pD, [['u_tex', this.T.s]], this.T.a, () => gl.uniform2f(this.u(this.pD, 'u_px'), 1 / W, 1 / H));
@@ -762,6 +762,7 @@ export class TreeEngine {
   }
   loop(now) {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
+    { const to = this.bare && this.bare() ? 0 : 1; this.dk = this.dk == null ? to : clamp(this.dk + Math.sign(to - this.dk) * dt * 2.6, Math.min(this.dk, to), Math.max(this.dk, to)); }
     if (!this.drag && this.auto && this.geo && this.geo.bent) {   // 爱心、弯弯树从侧面看不出样子：不转圈，正面左右轻轻摆
       const T = this.geo.form === 'heart' ? Math.PI : TAU; this.sw = (this.sw || 0) + dt * 0.42; this.vel = 0; this.rot += (Math.round(this.rot / T) * T + 0.5 * Math.sin(this.sw) - this.rot) * Math.min(1, dt * 1.8); }
     else if (!this.drag && this.auto) { this.vel += (0.09 - this.vel) * dt * 0.7; this.rot += this.vel * dt; }

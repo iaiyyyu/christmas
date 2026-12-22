@@ -41,7 +41,7 @@ export function geometry(cfg) {
     P = u => Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2)));
     // 正面是一颗真正的心：先当成椭球，再把每一竖条拉到心形的上沿和下沿之间
     const yy = t => (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 17) / 29 * H, thick = 0.34 + 0.24 * s.curve;
-    warp = p => { const X = clamp(p[0] / s.w, -1, 1), a = Math.abs(X), t = Math.asin(Math.cbrt(a)), hi = yy(t), lo = yy(Math.PI - t), v = clamp((2 * (p[1] - YB) / H - 1) / Math.sqrt(Math.max(0.02, 1 - a * a)), -1.12, 1.06); p[1] = YB + (hi + lo) / 2 + v * (hi - lo) / 2; p[2] *= thick; };
+    warp = p => { const a0 = Math.abs(p[0] / s.w), a = a0 < 0.86 ? a0 : 0.86 + 0.11 * Math.tanh((a0 - 0.86) / 0.11), t = Math.asin(Math.cbrt(a)), hi = yy(t), lo = yy(Math.PI - t), v = clamp((2 * (p[1] - YB) / H - 1) / Math.sqrt(Math.max(0.02, 1 - a * a)), -1.12, 1.06); p[0] = Math.sign(p[0]) * a * s.w; p[1] = YB + (hi + lo) / 2 + v * (hi - lo) / 2; p[2] *= thick; };   // 超出心形的收回来，不然会压成一条横线伸出去
     table = tight = true; g.droop = s.droop * 0.2; g.skin = 2.4;
     g.shade = u => 0.45 + 0.55 * sm(0.05, 0.6, u);
   } else if (form === 'spiral') {
