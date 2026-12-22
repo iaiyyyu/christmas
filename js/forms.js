@@ -80,6 +80,7 @@ export function geometry(cfg) {
   g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { down: 0.17, heart: 0.46, bend: -0.05 }[form] || 0;   // 树顶放在哪儿：爱心从凹口里露出来，弯弯树挂在梢头
   if (form !== 'cone') { let a = 9, b = -9, w = 0; for (let i = 0; i <= 40; i++) for (let j = 0; j < 16; j++) { const u = i / 40, th = j / 16 * TAU, r = g.env(u), p = g.warp([Math.cos(th) * r, YB + u * H, Math.sin(th) * r]); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   if (g.placed) { let a = 9, b = -9, w = 0, r = 1; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { const p = g.rib(q(), q(), q(), 0.5); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
+  { let f = 0; for (let u = 0.02; u < 0.2; u += 0.02) f = Math.max(f, form === 'galaxy' ? s.w * 1.5 : form === 'strings' ? s.w * 1.04 : g.env(u)); g.foot = Math.max(0.55, f * (form === 'cone' ? 0.98 : form === 'heart' ? 0.72 : 1)); }   // 树脚有多宽：礼物摆在这一圈
   return g;
 }
 

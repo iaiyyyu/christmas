@@ -77,8 +77,8 @@ export const LIGHT_SETS = {
 // form 决定骨架（forms.js），其余是滑块。hide：不再显示，但以前的链接还要用；顺序和 link.js 里对应，只能加在后面
 export const SHAPES = {
   classic: { name: '经典', h: 3.4, w: 1.4, curve: 0.82, full: 1, droop: 0.5, tiers: 0, wild: 0.5 },
-  round: { name: '圆润', h: 3.1, w: 1.6, curve: 0.62, full: 1.15, droop: 0.55, tiers: 0, wild: 0.35 },
-  wild: { name: '野生', h: 3.5, w: 1.35, curve: 0.95, full: 0.8, droop: 0.65, tiers: 0.3, wild: 1 },
+  round: { name: '蓬蓬树', h: 3.1, w: 1.6, curve: 0.62, full: 1.15, droop: 0.55, tiers: 0, wild: 0.35 },
+  wild: { name: '森林树', h: 3.5, w: 1.35, curve: 0.95, full: 0.8, droop: 0.65, tiers: 0.3, wild: 1 },
   strings: { name: '灯串塔', form: 'strings', h: 3.5, w: 1.3, curve: 0.95, full: 1, droop: 0.5, tiers: 0, wild: 0 },
   little: { name: '小矮树', hide: 1, h: 2.5, w: 1.35, curve: 0.75, full: 1.1, droop: 0.4, tiers: 0, wild: 0.4 },
   bend: { name: '弯弯树', hide: 1, form: 'bend', h: 4, w: 1.2, curve: 0.88, full: 1.05, droop: 0.45, tiers: 0, wild: 0.3 },
@@ -144,7 +144,7 @@ float beat(){float ph=fract(u_t);return exp(-pow((ph-.08)/.045,2.))+.6*exp(-pow(
 void run(){
   vec3 p=a_a.xyz;float kind=a_b.w,rho=a_a.w,along=a_c.x,delay=a_c.y,dur=a_c.z,sz=a_c.w,sd=a_d.x;
   vec3 col=a_b.rgb;float al=1.;v_k=kind;v_c=vec4(0.);
-  bool opaque=kind<2.5||(kind>8.5&&kind<9.5)||(kind>12.5&&kind<13.5);
+  bool opaque=kind<2.5||(kind>8.5&&kind<9.5)||(kind>12.5&&kind<14.5);
   bool halo=(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5)||kind>14.5;
   bool sky=(kind>4.5&&kind<6.5)||(kind>7.5&&kind<8.5)||kind>18.5;
   gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;
@@ -169,10 +169,10 @@ void run(){
   if(kind>12.5){                                   // 挂件：有光泽的实体
     float pop=clamp((u_now-a_d.y)/.35,0.,1.);pop=pop<1.?back(pop):1.;
     float hh=clamp((p.y-u_p0.y)/(u_c0.y-u_p0.y),0.,.999),ta=u_tl+u_td*(1.-pow(1.-hh,.4545))+.55;pop*=smoothstep(ta,ta+.4,u_e);if(pop<.01)return;
-    vec3 v=tl(roty(p,u_rot));vec3 n=tl(roty(a_c.xyz,u_rot));
+    float ro=kind>13.5?0.:u_rot;vec3 v=tl(roty(p,ro));vec3 n=tl(roty(a_c.xyz,ro));   // 树底的礼物不跟着转
     vec3 L=normalize(vec3(-.55,.65,.55)),Hh=normalize(L+vec3(0.,0.,1.));
     float dif=max(dot(n,L),0.),sp=pow(max(dot(n,Hh),0.),30.+90.*rho)*rho*1.1;
-    vec3 tn=tl(roty(normalize(vec3(p.x,.45*length(p.xz)+.12,p.z)),u_rot));float shade=.4+.8*pow(max(dot(tn,L),0.),1.2);   // 跟着整棵树的受光：背光那边的装饰也暗
+    vec3 tn=tl(roty(normalize(vec3(p.x,.45*length(p.xz)+.12,p.z)),ro));float shade=.4+.8*pow(max(dot(tn,L),0.),1.2);   // 跟着整棵树的受光：背光那边的装饰也暗
     float rim=pow(1.-max(n.z,0.),3.);
     vec3 c=col*u_amb*1.3+col*(vec3(.05,.085,.08)+vec3(1.,.9,.75)*dif*1.45)*shade+vec3(1.,.9,.75)*sp*shade+vec3(.1,.16,.24)*rim*.35+col*vec3(.5,.36,.2)*(.25+.35*max(0.,-n.z));
     vec3 rf=reflect(vec3(0.,0.,-1.),n);c+=mix(col,vec3(.6),.25)*rho*(.5*smoothstep(.15,.95,rf.y)+.16*smoothstep(.5,.0,abs(rf.y+.35)))*shade;   // 光亮的装饰会映出一点天光和灯光
@@ -379,8 +379,8 @@ export class TreeEngine {
   fit() {
     if (!this.geo) { this.K = 1; this.yo = 0.12; return; }
     const g = this.geo, fr = this.frame(), asp = fr.w / fr.h;
-    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - (this.cfg.base && this.cfg.base !== 'none' ? 0.68 : 0.18), yc = (top + bot) / 2, hh = (top - bot) / 2;
-    const halfW = (g.box ? g.box[2] : g.w) * 1.08 + 0.12;
+    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - (this.cfg.base === 'gifts' ? 0.42 : 0.18), yc = (top + bot) / 2, hh = (top - bot) / 2;
+    const halfW = Math.max((g.box ? g.box[2] : g.w) * 1.08 + 0.12, this.cfg.base === 'gifts' ? g.foot + 0.34 : 0);
     this.yo = -yc; this.bot = bot;
     const Dn = this.D - halfW * 0.75;   // 前面的枝离镜头更近，看起来更大，按近处算
     this.K = Math.min(1.2, 0.94 * Dn / (hh * this.F), 0.92 * Dn * asp / (halfW * this.F));
@@ -656,10 +656,10 @@ export class TreeEngine {
     const c = this.cfg, g = this.geo; let sd = 90017; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, P = [];
     const LS = (LIGHT_SETS[c.lights] || LIGHT_SETS.warm).c, L = LS.length ? LS : LIGHT_SETS.warm.c; let li = 0;
     const all = garlandPoints(g, c.garland, DECO_COLORS[c.garlandColor] || DECO_COLORS.gold, c.turns || 6, R, this.Q * dens, this.small || dens < 1);
-    const bk = [c.base, g.YB, g.w].join(); if (this.bk !== bk) { this.bk = bk; this.bp = basePoints(g, c.base, R, this.Q, this.small); } for (const q of this.bp) all.push(q);
+    const bk = [c.base, g.YB, g.foot].join(); if (this.bk !== bk) { this.bk = bk; this.bp = basePoints(g, c.base, R, this.Q, this.small); } for (const q of this.bp) all.push(q);
     all.forEach((q, i) => {
       if (q[3] === 3) { const k = L[li++ % L.length]; P.push(q[0], q[1], q[2], 3, k[0], k[1], k[2], 1, 1, this.reachT(q[12]) + 0.9, 0.6, q[11], R(), 0); }
-      else P.push(q[0], q[1], q[2], 13, q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], R(), 0);
+      else P.push(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], R(), 0);
     });
     const D = new Float32Array(P.length ? P : [0, 1e5, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); this.extra.n = -1; this.send(this.extra, D, D.length / 14, ['dyn', 'stat']);
   }

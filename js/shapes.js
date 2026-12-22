@@ -427,20 +427,20 @@ export function garlandPoints(g, type, col, turns, R, Q, small) {
   return o;
 }
 // ---------- 树底 ----------
-export const BASES = { none: { name: '不要' }, bucket: { name: '木桶' }, gifts: { name: '礼物堆' } };
+export const BASES = { none: { name: '不要' }, gifts: { name: '礼物堆' } };
+// 礼物围着树脚摆一圈，有大有小、有前有后。种类 14：不跟着树转
 export function basePoints(g, type, R, Q, small) {
-  const o = []; if (!type || type === 'none') return o;
-  const y0 = g.YB - 0.62, push = (p, c, gl, n, s) => o.push([p[0], p[1], p[2], 13, ...c, gl, ...n, s, 0]), k = small ? 1.35 : 1, step = 0.0135 * k, ps = 2.1 * k;
-  for (let i = 0, n = Math.round(900 * k); i < n; i++) { const a = R() * TAU, r = 0.075; push([Math.cos(a) * r, y0 + R() * 0.5, Math.sin(a) * r], [0.13, 0.075, 0.04], 0.05, [Math.cos(a), 0, Math.sin(a)], 2); }   // 树干
-  if (type === 'bucket') { const H = 0.42, r0 = 0.24, r1 = 0.31;
-    for (let y = 0; y < H; y += step) { const t = y / H, r = r0 + (r1 - r0) * t, m = Math.round(TAU * r / step); for (let i = 0; i < m; i++) { const a = (i + R() * 0.7) / m * TAU, pl = Math.floor(a / TAU * 18), f = (a / TAU * 18) % 1, hoop = Math.abs(t - 0.2) < 0.055 || Math.abs(t - 0.8) < 0.055;
-        const wood = 0.75 + 0.35 * ((Math.sin(pl * 12.9) * 43758.5) % 1), c = hoop ? [0.2, 0.17, 0.13] : f < 0.07 ? [0.05, 0.03, 0.015] : [0.34 * wood, 0.19 * wood, 0.09 * wood]; push([Math.cos(a) * (r + (hoop ? 0.006 : 0)), y0 + y, Math.sin(a) * (r + (hoop ? 0.006 : 0))], c, hoop ? 0.7 : 0.12, [Math.cos(a), -0.1, Math.sin(a)], ps); } }
-    for (let i = 0, n = Math.round(2600 / k); i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * r1 * 0.97; push([Math.cos(a) * r, y0 + H - 0.03 + 0.03 * R(), Math.sin(a) * r], [0.12, 0.08, 0.05], 0.05, [0, 1, 0], ps); } }
-  if (type === 'gifts') { const W = g.w * 0.62, C = DECO_COLORS, set = [[0, W * 0.72, 0.25, 0.2, C.red, C.gold], [1.15, W * 0.86, 0.2, 0.26, C.green, C.champ], [2.2, W * 0.7, 0.27, 0.17, C.champ, C.wine], [3.2, W * 0.88, 0.21, 0.22, C.blue, C.silver], [4.2, W * 0.74, 0.25, 0.15, C.white, C.red], [5.25, W * 0.84, 0.19, 0.24, C.wine, C.gold], [0.6, W * 0.38, 0.2, 0.3, C.silver, C.blue], [3.7, W * 0.36, 0.2, 0.32, C.red, C.white]];
-    for (const [a, d, hw0, h, c1, c2] of set) { const cx = Math.cos(a) * d, cz = Math.sin(a) * d, ry = a * 1.7 + R(), ca = Math.cos(ry), sa = Math.sin(ry), hw = hw0 * 0.82, hd = hw * (0.8 + 0.3 * R());
-      const face = (nx, ny, nz, A, B, pos) => { for (let u = -A; u <= A; u += step) for (let v = -B; v <= B; v += step) { const q = pos(u, v), rib = ny ? Math.abs(u) < 0.032 || Math.abs(v) < 0.032 : Math.abs(u) < 0.032, X = cx + q[0] * ca - q[2] * sa, Z = cz + q[0] * sa + q[2] * ca; push([X, y0 + q[1], Z], rib ? c2 : c1, rib ? 0.75 : 0.25, [nx * ca - nz * sa, ny, nx * sa + nz * ca], ps); } };
-      for (const m of [1, -1]) { face(0, 0, m, hw, h / 2, (u, v) => [u, h / 2 + v, m * hd]); face(m, 0, 0, hd, h / 2, (u, v) => [m * hw, h / 2 + v, u]); }
-      face(0, 1, 0, hw, hd, (u, v) => [u, h, v]);
-      for (const m of [1, -1]) for (let i = 0, n = Math.round(330 / k); i < n; i++) { const t = R() * TAU, b = R() * TAU, rx = 0.05, rz = 0.028, px = m * 0.05 + Math.cos(t) * rx, py = h + 0.03 + Math.sin(t) * 0.028, n3 = [Math.cos(t) * Math.cos(b), Math.sin(t) * Math.cos(b), Math.sin(b)]; const qx = px + n3[0] * 0.01, qz = Math.sin(b) * rz; push([cx + qx * ca - qz * sa, y0 + py + n3[1] * 0.01, cz + qx * sa + qz * ca], c2, 0.75, [n3[0] * ca - n3[2] * sa, n3[1], n3[0] * sa + n3[2] * ca], ps * 0.8); } } }
+  const o = []; if (type !== 'gifts') return o;
+  const y0 = g.YB - 0.3, k = small ? 1.35 : 1, step = 0.0135 * k, ps = 2.1 * k, push = (p, c, gl, n, s) => o.push([p[0], p[1], p[2], 14, ...c, gl, ...n, s, 0]);
+  const C = DECO_COLORS, look = [[C.red, C.gold], [C.green, C.champ], [C.champ, C.wine], [C.blue, C.silver], [C.white, C.red], [C.wine, C.gold], [C.gold, C.red], [C.silver, C.blue]];
+  const r0 = g.foot, n = Math.max(8, Math.min(18, Math.round(TAU * r0 / 0.5))), set = [];
+  for (let i = 0; i < n; i++) { const big = i % 3 !== 1; set.push([(i + (R() - 0.5) * 0.35) / n * TAU + 0.2, r0 * (big ? 0.96 : 1.02) + (R() - 0.3) * 0.12, big ? 0.17 + R() * 0.05 : 0.115 + R() * 0.03, big ? 0.17 + R() * 0.13 : 0.12 + R() * 0.14, ...look[(i * 3 + (i / 8 | 0)) % look.length], 0]);
+    if (i % 4 === 0) { const q = set[set.length - 1]; q[3] = Math.min(q[3], 0.2); set.push([q[0] + 0.02, q[1], 0.1, 0.1 + R() * 0.03, ...look[(i * 3 + 4) % look.length], q[3]]); } }   // 有几个上面再叠一个小的
+  for (const [a, d, hw, h, c1, c2, up] of set) { const cx = Math.cos(a) * d, cz = Math.sin(a) * d, ry = R() * 1.2 - 0.6 - a, ca = Math.cos(ry), sa = Math.sin(ry), hd = hw * (0.8 + 0.25 * R()), Y = y0 + up, bw = hw * 0.17;
+    const face = (nx, ny, nz, A, B, pos) => { for (let u = -A; u <= A; u += step) for (let v = -B; v <= B; v += step) { const q = pos(u, v), rib = ny ? Math.abs(u) < bw || Math.abs(v) < bw : Math.abs(u) < bw; push([cx + q[0] * ca - q[2] * sa, Y + q[1], cz + q[0] * sa + q[2] * ca], rib ? c2 : c1, rib ? 0.75 : 0.25, [nx * ca - nz * sa, ny, nx * sa + nz * ca], ps); } };
+    for (const m of [1, -1]) { face(0, 0, m, hw, h / 2, (u, v) => [u, h / 2 + v, m * hd]); face(m, 0, 0, hd, h / 2, (u, v) => [m * hw, h / 2 + v, u]); }
+    face(0, 1, 0, hw, hd, (u, v) => [u, h, v]);
+    const b = hw / 0.18; for (const m of [1, -1]) for (let i = 0, N = Math.round(330 / k * Math.max(0.5, b)); i < N; i++) { const t = R() * TAU, e = R() * TAU, n3 = [Math.cos(t) * Math.cos(e), Math.sin(t) * Math.cos(e), Math.sin(e)], qx = (m * 0.05 + Math.cos(t) * 0.05) * b + n3[0] * 0.01, qy = h + (0.03 + Math.sin(t) * 0.028) * b + n3[1] * 0.01, qz = Math.sin(e) * 0.028 * b;   // 蝴蝶结
+      push([cx + qx * ca - qz * sa, Y + qy, cz + qx * sa + qz * ca], c2, 0.75, [n3[0] * ca - n3[2] * sa, n3[1], n3[0] * sa + n3[2] * ca], ps * 0.8); } }
   return o;
 }
