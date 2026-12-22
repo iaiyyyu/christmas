@@ -46,3 +46,5 @@ We Wish You a Merry Christmas、Jingle Bells 和平安夜都是没有版权的�
 - [pako](https://github.com/nodeca/pako)：压缩
 - [gifenc](https://github.com/mattdesl/gifenc)：生成 GIF 动图
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)（MIT）：把视频和声音装进 MP4
+
+改完文件、上线之前跑一次 `python3 bump.py`，访客刷新就能看到新版。

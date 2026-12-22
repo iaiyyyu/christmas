@@ -390,7 +390,7 @@ export const DECOS = {
     return cloud(o, 'ginger', { style: 'pillow', thick: 0.012, bevel: 0.1, edge: 0.25 }, gingerShape, 0.068, R, Math.round(820 * Q * s * s), 0.15).map(q => { q[0] *= s; q[1] *= s; q[2] *= s; return q; }); } },
   sock: { name: '圣诞袜', hang: true, flat: true, colors: true, defaultColor: 'red', make(R, col, s, Q) { const o = [], cs = `rgb(${col.map(x => Math.round(Math.pow(Math.min(1, x), 1 / 2.2) * 255)).join()})`;
     return cloud(o, 'sock' + cs, { style: 'pillow', thick: 0.02, bevel: 0.26, edge: 0.25 }, c => sockShape(c, cs), 0.068, R, Math.round(760 * Q * s * s), 0.15).map(q => { q[0] *= s; q[1] *= s; q[2] *= s; return q; }); } },
-  gift: { name: '小礼盒', hang: true, colors: true, defaultColor: 'blue', make(R, col, s, Q) { const o = [], h = 0.028 * s, rib = DECO_COLORS.gold;
+  gift: { name: '小礼盒', hide: true, hang: true, colors: true, defaultColor: 'blue', make(R, col, s, Q) { const o = [], h = 0.028 * s, rib = DECO_COLORS.gold;
     for (let i = 0, n = Math.round(420 * Q * s * s); i < n; i++) {
       const f = (R() * 6) | 0, ax = f >> 1, sg = f & 1 ? 1 : -1, u = (R() * 2 - 1) * h, v = (R() * 2 - 1) * h;
       const p = [0, 0, 0], nn = [0, 0, 0]; p[ax] = sg * h; nn[ax] = sg; const o1 = (ax + 1) % 3, o2 = (ax + 2) % 3; p[o1] = u; p[o2] = v;

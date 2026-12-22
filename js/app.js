@@ -25,7 +25,7 @@ let badLink = false, guest = false;                                             
 
 function loadState() {
   const m = location.hash.match(/^#t=([\w-]+)/), q = !m && location.hash.match(/^#([\w-]{5,})/);
-  try { if (q) { const r = decodeLink(q[1]); cfg = r.cfg; cfg.base = 'none'; decos = r.decos; gift = { ...clone(NOGIFT), ...r.gift }; return 'link'; } } catch (e) { console.warn(e); badLink = true; history.replaceState(null, '', location.pathname + location.search); }
+  try { if (q) { const r = decodeLink(q[1]); cfg = r.cfg; cfg.base = 'none'; decos = r.decos.filter(d => !DECOS[d.t].hide); gift = { ...clone(NOGIFT), ...r.gift }; return 'link'; } } catch (e) { console.warn(e); badLink = true; history.replaceState(null, '', location.pathname + location.search); }
   try {
     if (m && !(gift = clone(NOGIFT), 0) && unpack(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))))) return 'link';
     const s = localStorage.getItem(KEY); if (s && unpack(JSON.parse(s))) return 'own';
@@ -36,7 +36,7 @@ function unpack(j) {
   if (!j || !j.c) return false;
   const D = clone(DEFAULT); cfg = { ...D, ...j.c }; for (const k of ['shape', 'bg', 'pos']) cfg[k] = { ...D[k], ...(j.c[k] || {}) };
   if (!TOPPERS[cfg.top]) cfg.top = 'star'; cfg.base = 'none';   // 树底的摆设已经去掉了
-  decos = (j.d || []).filter(a => DECOS[a[0]]).map(a => ({ t: a[0], c: a[1], s: a[2], u: a[3], th: a[4], seed: a[5], born: 0, ...(a[6] != null ? { a: a[6] } : {}) }));
+  decos = (j.d || []).filter(a => DECOS[a[0]] && !DECOS[a[0]].hide).map(a => ({ t: a[0], c: a[1], s: a[2], u: a[3], th: a[4], seed: a[5], born: 0, ...(a[6] != null ? { a: a[6] } : {}) }));
   return true;
 }
 const r3 = v => Math.round(v * 1000) / 1000;
@@ -208,7 +208,7 @@ syncers.push(() => { if (!modelReady(cfg.top)) needTop(cfg.top); });
 const defC = k => DECOS[k].light ? 'warm' : DECOS[k].colors ? (DECOS[k].defaultColor || 'red') : '';
 for (const k in DECOS) toolColor[k] = defC(k);
 const toolsEl = $('#tools');
-buttons(toolsEl, 'tile', [...Object.entries(DECOS).map(([k, v]) => [k, v.name, k === 'mine' ? IMG_ICON : decoIcon(k, toolColor[k])]), ['erase', '取下', '<svg viewBox="0 0 24 24"><path d="M8.500 19.500h11M5.300 15.200l8.600-8.600a1.800 1.800 0 0 1 2.500 0l2.500 2.500a1.800 1.800 0 0 1 0 2.500l-6.600 6.600a3 3 0 0 1-2.100.900H9.600z"/><path d="M9.200 11.300l5 5"/></svg>']], () => tool,
+buttons(toolsEl, 'tile', [...Object.entries(DECOS).filter(([, v]) => !v.hide).map(([k, v]) => [k, v.name, k === 'mine' ? IMG_ICON : decoIcon(k, toolColor[k])]), ['erase', '取下', '<svg viewBox="0 0 24 24"><path d="M8.500 19.500h11M5.300 15.200l8.600-8.600a1.800 1.800 0 0 1 2.500 0l2.500 2.500a1.800 1.800 0 0 1 0 2.500l-6.600 6.600a3 3 0 0 1-2.100.900H9.600z"/><path d="M9.200 11.300l5 5"/></svg>']], () => tool,
   k => { if (k === 'mine' && (!MINE.deco || tool === 'mine')) return pickImage('deco'); tool = k; });
 function colorRow(el, set, get, put) { el.innerHTML = ''; for (const [k, c] of Object.entries(set)) { const b = document.createElement('button'); b.dataset.k = k; b.setAttribute('aria-label', k); b.style.background = `radial-gradient(circle at 34% 30%,${css(c.map(v => v + 0.22), 1)},${css(c, 1.1)} 55%,${css(c, 0.55)})`; b.addEventListener('click', () => { put(k); sync(); }); el.append(b); } }
 let rowKind = '';
