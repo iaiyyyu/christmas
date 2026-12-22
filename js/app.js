@@ -1,6 +1,6 @@
 import { TreeEngine, PALETTES, LIGHT_SETS, SHAPES, DEFAULT, paletteOf, BGS, bgOf } from './engine.js';
 import { IDLE } from './forms.js';
-import { TOPPERS, topperIcon, METALS, DECOS, decoIcon, DECO_COLORS, LIGHT_COLORS, GARLANDS, BASES, MINE, prepareImage, setMine, loadModel, modelReady } from './shapes.js';
+import { TOPPERS, topperIcon, METALS, DECOS, decoIcon, DECO_COLORS, LIGHT_COLORS, GARLANDS, MINE, prepareImage, setMine, loadModel, modelReady } from './shapes.js';
 import { spread, themeCfg, themeDecos } from './themes.js';
 import { encodeLink, decodeLink } from './link.js';
 import * as music from './music.js';
@@ -25,7 +25,7 @@ let badLink = false, guest = false;                                             
 
 function loadState() {
   const m = location.hash.match(/^#t=([\w-]+)/), q = !m && location.hash.match(/^#([\w-]{5,})/);
-  try { if (q) { const r = decodeLink(q[1]); cfg = r.cfg; if (!BASES[cfg.base]) cfg.base = 'none'; decos = r.decos; gift = { ...clone(NOGIFT), ...r.gift }; return 'link'; } } catch (e) { console.warn(e); badLink = true; history.replaceState(null, '', location.pathname + location.search); }
+  try { if (q) { const r = decodeLink(q[1]); cfg = r.cfg; cfg.base = 'none'; decos = r.decos; gift = { ...clone(NOGIFT), ...r.gift }; return 'link'; } } catch (e) { console.warn(e); badLink = true; history.replaceState(null, '', location.pathname + location.search); }
   try {
     if (m && !(gift = clone(NOGIFT), 0) && unpack(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))))) return 'link';
     const s = localStorage.getItem(KEY); if (s && unpack(JSON.parse(s))) return 'own';
@@ -35,7 +35,7 @@ function loadState() {
 function unpack(j) {
   if (!j || !j.c) return false;
   const D = clone(DEFAULT); cfg = { ...D, ...j.c }; for (const k of ['shape', 'bg', 'pos']) cfg[k] = { ...D[k], ...(j.c[k] || {}) };
-  if (!TOPPERS[cfg.top]) cfg.top = 'star'; if (!BASES[cfg.base]) cfg.base = 'none';   // 木桶已经去掉了
+  if (!TOPPERS[cfg.top]) cfg.top = 'star'; cfg.base = 'none';   // 树底的摆设已经去掉了
   decos = (j.d || []).filter(a => DECOS[a[0]]).map(a => ({ t: a[0], c: a[1], s: a[2], u: a[3], th: a[4], seed: a[5], born: 0, ...(a[6] != null ? { a: a[6] } : {}) }));
   return true;
 }
@@ -149,7 +149,6 @@ for (const [k, label, mn, mx, st] of [['h', '高矮', 2.4, 4.1, 0.05], ['w', '�
   range('s-' + k, () => cfg.shape[k], v => { cfg.shape[k] = v; if (cfg.preset) { cfg.preset = ''; sync(); } });
 }
 syncers.push(() => { const no = IDLE[cfg.shape.form] || []; for (const k of ['curve', 'droop', 'tiers']) $('#s-' + k).parentNode.hidden = no.includes(k); });
-buttons($('#bases'), 'chip', Object.entries(BASES).map(([k, v]) => [k, v.name]), () => cfg.base, k => { cfg.base = k; apply(); });
 $('#reseed').addEventListener('click', () => { cfg.seed = (Math.random() * 1e5) | 0; apply(); });
 
 // 颜色

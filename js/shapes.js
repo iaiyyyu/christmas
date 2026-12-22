@@ -426,23 +426,3 @@ export function garlandPoints(g, type, col, turns, R, Q, small) {
   if (type === 'lights') { for (let l = 0; l < L; l += 0.13) { const c = seek(l); o.push([c[0], c[1] - 0.012, c[2], 3, 0, 0, 0, 1, 0, 0, 1, 7 + 2 * R(), c[4]]); } j = 0; const n = Math.round(L * 60); for (let i = 0; i < n; i++) { const c = seek((i + 0.5) / n * L); o.push([c[0], c[1], c[2], 13, 0.02, 0.05, 0.03, 0.1, Math.cos(c[3]), 0.2, Math.sin(c[3]), 0.7, c[4]]); } }
   return o;
 }
-// ---------- 树底 ----------
-export const BASES = { none: { name: '不要' }, gifts: { name: '礼物堆' } };
-// 礼物围着树脚摆一圈，有大有小、有前有后。种类 14：不跟着树转
-export function basePoints(g, type, R, Q, small) {
-  const o = []; if (type !== 'gifts') return o;
-  const y0 = g.YB - 0.1, k = small ? 1.35 : 1, step = 0.0135 * k, ps = 2.1 * k, push = (p, c, gl, n, s) => o.push([p[0], p[1], p[2], 14, ...c, gl, ...n, s, 0]);
-  const C = DECO_COLORS, look = [[C.red, C.gold], [C.green, C.champ], [C.champ, C.wine], [C.blue, C.silver], [C.white, C.red], [C.wine, C.gold], [C.gold, C.red], [C.silver, C.blue]];
-  // 摆在树的外围，和树脚一样高，从两侧一直围到后面。正前方空着：那里离镜头近，放了东西看着会像压在树下面
-  const r0 = g.foot * 1.04 + 0.2, gap = 0.86, arc = TAU - gap * 2, n = Math.max(9, Math.min(20, Math.round(arc * r0 / 0.42))), set = [];
-  for (let i = 0; i < n; i++) { const t = (i + 0.5 + (R() - 0.5) * 0.3) / n, a = Math.PI / 2 + gap + t * arc, end = Math.min(t, 1 - t) * 2, big = i % 3 !== 1, k2 = (0.76 + 0.24 * Math.min(1, end * 5)) * 1.14, side = Math.sin(a) > -0.5;
-    set.push([a, r0 + (big ? 0 : 0.07) + (R() - 0.5) * 0.1, (big ? 0.17 + R() * 0.05 : 0.12 + R() * 0.03) * k2, (big ? 0.2 + R() * 0.17 : 0.16 + R() * 0.18) * k2, ...look[(i * 5 + 1) % look.length], 0]);
-    if (big && side && end > 0.1) { const q = set[set.length - 1]; q[3] = Math.min(q[3], 0.25); set.push([q[0] + (R() - 0.5) * 0.06, q[1], 0.11 + R() * 0.03, 0.12 + R() * 0.08, ...look[(i * 5 + 4) % look.length], q[3]]); } }   // 两侧叠高一点
-  for (const [a, d, hw, h, c1, c2, up] of set) { const cx = Math.cos(a) * d, cz = Math.sin(a) * d, ry = R() * 1.2 - 0.6 - a, ca = Math.cos(ry), sa = Math.sin(ry), hd = hw * (0.8 + 0.25 * R()), Y = y0 + up, bw = hw * 0.17;
-    const face = (nx, ny, nz, A, B, pos) => { for (let u = -A; u <= A; u += step) for (let v = -B; v <= B; v += step) { const q = pos(u, v), rib = ny ? Math.abs(u) < bw || Math.abs(v) < bw : Math.abs(u) < bw; push([cx + q[0] * ca - q[2] * sa, Y + q[1], cz + q[0] * sa + q[2] * ca], rib ? c2 : c1, rib ? 0.75 : 0.25, [nx * ca - nz * sa, ny, nx * sa + nz * ca], ps); } };
-    for (const m of [1, -1]) { face(0, 0, m, hw, h / 2, (u, v) => [u, h / 2 + v, m * hd]); face(m, 0, 0, hd, h / 2, (u, v) => [m * hw, h / 2 + v, u]); }
-    face(0, 1, 0, hw, hd, (u, v) => [u, h, v]);
-    const b = hw / 0.18; for (const m of [1, -1]) for (let i = 0, N = Math.round(330 / k * Math.max(0.5, b)); i < N; i++) { const t = R() * TAU, e = R() * TAU, n3 = [Math.cos(t) * Math.cos(e), Math.sin(t) * Math.cos(e), Math.sin(e)], qx = (m * 0.05 + Math.cos(t) * 0.05) * b + n3[0] * 0.01, qy = h + (0.03 + Math.sin(t) * 0.028) * b + n3[1] * 0.01, qz = Math.sin(e) * 0.028 * b;   // 蝴蝶结
-      push([cx + qx * ca - qz * sa, Y + qy, cz + qx * sa + qz * ca], c2, 0.75, [n3[0] * ca - n3[2] * sa, n3[1], n3[0] * sa + n3[2] * ca], ps * 0.8); } }
-  return o;
-}
