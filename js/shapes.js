@@ -413,10 +413,10 @@ export const GARLANDS = { none: { name: '不要' }, beads: { name: '珠链' }, r
 // g 是树的几何；返回 [x,y,z, 种类, r,g,b, 光泽, nx,ny,nz, 大小, 高度u]
 export function garlandPoints(g, type, col, turns, R, Q, small) {
   const o = []; if (!type || type === 'none') return o;
-  const at = t => { if (g.path) return g.path(t, turns); if (g.form !== 'cone') { const v = 0.05 + 0.88 * t, th = g.turns ? (v * g.turns - g.off) * TAU : t * turns * TAU, u = g.map(v), r = g.envAt(u, th) * 1.02 + 0.015, q = g.warp([Math.cos(th) * r, g.YB + u * g.H - (g.band ? g.band(u) * 0.5 : 0) + (g.turns ? 0.012 : 0.03) * Math.sin(th * 5), Math.sin(th) * r]); return [...q, th, u]; }   // 螺旋、光带：顺着树自己的那一圈绕
-    const u = 0.05 + 0.86 * t, th = t * turns * TAU, r = g.envAt(u, th) * 1.02 + 0.015, y = g.YB + u * g.H + 0.035 * Math.sin(th * 5);   // 每圈有几处轻轻垂下
+  const at = t => { if (g.path) { const q = g.path(t, turns); g.warp(q); return q; } if (g.form !== 'cone') { const v = 0.05 + 0.88 * t, th = g.turns ? (v * g.turns - g.off) * TAU : t * turns * TAU, u = g.map(v), r = g.envAt(u, th) * 0.97 + 0.01, q = g.warp([Math.cos(th) * r, g.YB + u * g.H - (g.band ? g.band(u) * 0.5 : 0) + (g.turns ? 0.012 : 0.03) * Math.sin(th * 5), Math.sin(th) * r]); return [...q, th, u]; }   // 螺旋、光带：顺着树自己的那一圈绕
+    const u = 0.05 + 0.86 * t, th = t * turns * TAU, r = g.envAt(u, th) * 0.98 + 0.01, y = g.YB + u * g.H + 0.035 * Math.sin(th * 5);   // 每圈有几处轻轻垂下
     return [Math.cos(th) * r + g.leanX * u, y, Math.sin(th) * r + g.leanZ * u, th, u]; };
-  const N = 1400, P = []; let L = 0; for (let i = 0; i <= N; i++) { const q = at(i / N); if (i) L += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1], q[2] - P[i - 1][2]); q.push(L); P.push(q); }
+  const N = 1400, P = []; let L = 0; for (let i = 0; i <= N; i++) { const q = at(i / N); if (i && !(g.cut && g.cut(i / N))) L += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1], q[2] - P[i - 1][2]); q.push(L); P.push(q); }
   let j = 0; const seek = l => { while (j < N - 1 && P[j + 1][5] < l) j++; const a = P[j], b = P[j + 1], k = (l - a[5]) / (b[5] - a[5] || 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k, k]; };
   const sz = small ? 1.3 : 0.95;
   if (type === 'beads') for (let l = 0, i = 0; l < L; l += 0.046, i++) { const c = seek(l), big = i % 8 === 0, r = big ? 0.026 : 0.0155, cc = big ? mix3(col, [1, 0.95, 0.85], 0.25) : col;

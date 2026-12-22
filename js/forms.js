@@ -10,6 +10,12 @@ const ballAt = u => { let b = BALLS[0], d = 9; for (const q of BALLS) { const e 
 // 对某种树形不起作用的滑块，界面上收起来
 export const IDLE = { tier3: ['tiers'], balls: ['curve', 'tiers'], heart: ['tiers'], ribbon: ['droop'], strings: ['tiers'], twin: ['droop', 'tiers'], galaxy: ['droop', 'tiers'] };
 
+// 能调圈数的树形：[最少, 最多, 平常]
+export const TURNS = { spiral: [2, 9, 4.6], ribbon: [2, 10, 5.6], twin: [1.5, 7, 3], galaxy: [0.5, 4, 1.55], strings: [0, 2, 0.25] };
+const turnsOf = s => s.turns ?? TURNS[s.form][2], squeeze = s => Math.min(1, Math.pow(TURNS[s.form][2] / turnsOf(s), 0.85));   // 圈数多了，带子跟着窄一点，不糊成一片
+// 随性：粒子离开带子多远。0 是整整齐齐，越大越松散，偶尔有几颗飘得远
+const loosen = (p, x, w, k = 1) => { if (w > 0) { const a = w * k * (0.05 + 0.34 * Math.pow(hash(x, 61), 4)); p[0] += bell(x, 71) * a; p[1] += bell(x, 81) * a; p[2] += bell(x, 91) * a; } return p; };
+
 export function geometry(cfg) {
   const s = cfg.shape, form = s.form || 'cone', H = s.h, YB = -H / 2 - 0.05;
   let sd = (cfg.seed || 5) * 7919 + 13; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -39,15 +45,15 @@ export function geometry(cfg) {
     table = tight = true; g.droop = s.droop * 0.2; g.skin = 2.4;
     g.shade = u => 0.45 + 0.55 * sm(0.05, 0.6, u);
   } else if (form === 'spiral') {
-    const n = g.turns = 4.6, fill = 0.5; g.off = fill / 2;
+    const n = g.turns = turnsOf(s), fill = 0.5; g.off = fill / 2;
     g.snap = (u, th) => { const k = 1 - sm(0.84, 0.95, u), f = frac(u * n - th / TAU); return Math.max(0.012, u - f * (1 - fill) * k / n); };
     g.shade = (u, th) => { const f = frac(u * n - th / TAU) / fill; return f > 1 ? 1 : 0.45 + 0.55 * sm(0, 0.5, f); };
     g.skin = 1.6; g.core = 1; g.droop = s.droop * 0.35; g.short = 0.55;
   } else if (form === 'ribbon') {
-    const n = g.turns = 5.6; g.off = 0; g.band = u => 0.25 * (1 - 0.62 * u) * (0.5 + 0.5 * s.full);
+    const n = g.turns = turnsOf(s), sq = squeeze(s); g.off = 0; g.band = u => 0.25 * sq * (1 - 0.62 * u) * (0.5 + 0.5 * s.full);
     g.snap = (u, th) => clamp((Math.round(u * n - th / TAU) + th / TAU) / n, 0.01, 0.985);
-    g.rib = (x, v, q, e) => { const u = 1 - Math.sqrt(1 - x * 0.9995), th = u * n * TAU, far = e < 0.07 + 0.3 * s.wild ? (q - 0.5) * 0.5 : 0, b = g.band(u), r = g.env(u) * (0.97 + (q - 0.5) * 0.05 + far * 0.35) + 0.012;   // 一条带子绕上去，边上飘着一点散的
-      return [Math.cos(th) * r, YB + u * H + (v - 0.5) * b * (e < 0.07 + 0.3 * s.wild ? 1.9 : 1) + 0.02 * Math.sin(th * 4), Math.sin(th) * r, u, Math.abs(v - 0.5) * 2]; };
+    g.rib = (x, v, q, e) => { const u = 1 - Math.sqrt(1 - x * 0.9995), th = u * n * TAU, far = e < 0.07 ? (q - 0.5) * 0.5 : 0, b = g.band(u), r = g.env(u) * (0.97 + (q - 0.5) * 0.05 + far * 0.35) + 0.012;   // 一条带子绕上去，边上飘着一点散的
+      return loosen([Math.cos(th) * r, YB + u * H + (v - 0.5) * b * (e < 0.07 ? 1.9 : 1) + 0.02 * Math.sin(th * 4), Math.sin(th) * r, u, Math.abs(v - 0.5) * 2], x, s.wild); };
     g.trunk = 0;
   } else if (form === 'sparse') {
     const n = 8; g.snap = u => { const k = 1 - sm(0.86, 0.93, u), i = Math.floor(u * n), f = u * n - i; return u + ((i + 0.12 + f * 0.13) / n - u) * k; };
@@ -73,7 +79,7 @@ export function geometry(cfg) {
   }
   // 弯、歪：把摆在直树上的点挪到真正的位置
   g.warp = p => { const k = (p[1] - YB) / H; if (warp) warp(p); p[0] += leanX * k; p[2] += leanZ * k; return p; };
-  g.bent = !!warp; g.at = g.hang ? (d, th) => g.hang(d, th) : (d, th, extra = 0) => { const u = g.snap(g.map(d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.42 : 0), Math.sin(th) * r]); };
+  g.bent = !!warp; g.at = g.hang ? (d, th) => g.warp(g.hang(d, th)) : (d, th, extra = 0) => { const u = g.snap(g.map(d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.3 : 0), Math.sin(th) * r]); };
   g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { heart: 0.46, bend: -0.05 }[form] || 0;   // 树顶放在哪儿：爱心从凹口里露出来，弯弯树挂在梢头
   if (form !== 'cone') { let a = 9, b = -9, w = 0; for (let i = 0; i <= 40; i++) for (let j = 0; j < 16; j++) { const u = i / 40, th = j / 16 * TAU, r = g.env(u), p = g.warp([Math.cos(th) * r, YB + u * H, Math.sin(th) * r]); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   if (g.placed) { let a = 9, b = -9, w = 0, r = 1; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { const p = g.rib(q(), q(), q(), 0.5); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
@@ -87,34 +93,35 @@ const GOLD = [0.62, 0.4, 0.13], PALE = [0.62, 0.6, 0.52];
 const PLACED = {
   // 灯串塔：一根根细灯串从树尖拉到地上，整个微微拧着
   strings(s, H, YB) {
-    const n = 2 * Math.round(11 * s.full), twist = 1.5 + 3 * s.wild, ex = 1.18 * s.curve / 0.95, rad = u => (s.w * Math.pow(1 - u, ex) + 0.012) * (1 - 0.24 * s.droop * Math.sin(Math.PI * u));
+    const n = 2 * Math.round(11 * s.full), twist = turnsOf(s) * TAU, ex = 1.18 * s.curve / 0.95, rad = u => (s.w * Math.pow(1 - u, ex) + 0.012) * (1 - 0.24 * s.droop * Math.sin(Math.PI * u));
     const P = (u, k, a, t) => { const th = k / n * TAU + twist * u, r = rad(u); return [Math.cos(th) * r + Math.cos(a) * t, YB + u * H + Math.sin(a) * t, Math.sin(th) * r + Math.cos(a + 1.3) * t, u, 0.85, th]; };
     return {
       rib(x, v, q, e) {
         if (e < 0.14) { const th = v * TAU, a = q * TAU, t = 0.045 * Math.sqrt(hash(x, 3)), r = s.w; return [Math.cos(th) * (r + Math.cos(a) * t), YB + 0.03 + Math.sin(a) * t, Math.sin(th) * (r + Math.cos(a) * t), 0.01, 0.6 + 0.4 * Math.sin(a), th, hash(v, 1) < 0.2 ? GOLD : null]; }   // 地上那一圈
-        const u = 1 - Math.pow(1 - x, 0.72), k = Math.floor(v * n), p = P(u, k, q * TAU, hash(q, 3) < 0.05 ? 0.1 * hash(q, 6) : 0.021 * Math.sqrt(hash(q, 5))); if (k % 2) p[6] = GOLD; return p; },
+        const u = 1 - Math.pow(1 - x, 0.72), k = Math.floor(v * n), p = P(u, k, q * TAU, hash(q, 3) < 0.05 ? 0.1 * hash(q, 6) : 0.021 * Math.sqrt(hash(q, 5))); if (k % 2) p[6] = GOLD; return loosen(p, x, s.wild, 0.7); },
       hang(d, th) { const u = 0.04 + d * 0.86; return P(u, Math.round((th - twist * u) / TAU * n), 0, 0).slice(0, 3); },
       path(t, turns) { const u = 0.05 + 0.87 * t, th = t * turns * TAU, r = rad(u) + 0.02; return [Math.cos(th) * r, YB + u * H + 0.03 * Math.sin(th * 5), Math.sin(th) * r, th, u]; } };
   },
   // 双带树：一绿一金两条一样宽、一样多的光带，同一个方向绕、错开半圈，所以从哪边看都是等距的一绿一金
   twin(s, H, YB) {
-    const n = 3 + 2 * s.wild, ex = s.curve, sm2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-    const band = u => 0.21 * (1 - 0.58 * u) * (0.5 + 0.5 * s.full) * (0.12 + 0.88 * sm2(0, 0.075, u)), rad = u => s.w * Math.pow(1 - u, ex) + 0.015;   // 最下面收成一个尖尾巴
+    const n = turnsOf(s), sq = squeeze(s), ex = s.curve, sm2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const band = u => 0.21 * sq * (1 - 0.58 * u) * (0.5 + 0.5 * s.full) * (0.12 + 0.88 * sm2(0, 0.075, u)), rad = u => s.w * Math.pow(1 - u, ex) + 0.015;   // 最下面收成一个尖尾巴
     const P = (u, k, v, dr) => { const th = u * n * TAU + k * Math.PI, r = rad(u) + dr; return [Math.cos(th) * r, YB + u * H + v * band(u), Math.sin(th) * r, u, 0, th]; };
     return {
       rib(x, v, q, e) { let u = 1 - Math.sqrt(1 - x * 0.9995); if (u < 0.075 && hash(x, 7) > 0.3 + 0.7 * sm2(0, 0.075, u)) u = 1 - Math.sqrt(1 - hash(x, 8) * 0.9);
-        const k = hash(x, 41) < 0.5 ? 1 : 0, far = hash(x, 1) < 0.06, p = P(u, k, (v - 0.5) * (far ? 2 : 1), (q - 0.5) * 0.04 + (far ? bell(x, 5) * 0.12 : 0)); p[4] = 0.72 + 0.28 * Math.abs(v - 0.5) * 2; if (k) { p[6] = GOLD; p[7] = 1; } else p[8] = 1.3; return p; },
-      hang(d, th) { const k = frac(d * 37.7) < 0.5 ? 1 : 0, a = (th - k * Math.PI) / TAU, u = clamp((Math.round(d * n - a) + a) / n, 0.07, 0.95); return P(u, k, -0.5, 0.02).slice(0, 3); },
+        const k = hash(x, 41) < 0.5 ? 1 : 0, far = hash(x, 1) < 0.06, p = P(u, k, (v - 0.5) * (far ? 2 : 1), (q - 0.5) * 0.04 + (far ? bell(x, 5) * 0.12 : 0)); p[4] = 0.72 + 0.28 * Math.abs(v - 0.5) * 2; if (k) { p[6] = GOLD; p[7] = 1; } else p[8] = 1.3; return loosen(p, x, s.wild); },
+      hang(d, th) { const k = frac(d * 37.7) < 0.5 ? 1 : 0, a = (th - k * Math.PI) / TAU, u = clamp((Math.round(d * n - a) + a) / n, 0.07, 0.95); return P(u, k, -0.3, 0.01).slice(0, 3); },
       path(t) { const up = t < 0.5, u = 0.06 + 0.9 * (up ? t * 2 : 2 - t * 2), p = P(u, up ? 0 : 1, -0.5, 0.012); return [p[0], p[1], p[2], p[5], u]; } };   // 珠链沿着两条带子的下边走
   },
   // 星河树：三条旋臂从地上的星盘卷上去，越往上越细
   galaxy(s, H, YB) {
-    const n = 3, twist = TAU * (1.55 + 1.2 * s.wild), ex = 1.7 * s.curve / 0.8, up = t => Math.pow(t, 1.65);
+    const n = 3, twist = TAU * turnsOf(s), ex = 1.7 * s.curve / 0.8, up = t => Math.pow(t, 1.65);
     const P = (t, k, da, dr, dy) => { const r = Math.max(0.01, s.w * 1.5 * Math.pow(1 - t, ex) + dr), th = k / n * TAU + t * twist + da; return [Math.cos(th) * r, YB + H * up(t) + dy, Math.sin(th) * r, up(t), 0, th]; };
     return {
       rib(x, v, q, e) { const t = 1 - Math.pow(1 - x, 0.6), k = Math.floor(v * n), dust = e < 0.12, c = bell(q, 2), w = (0.36 + 0.16 * (1 - t)) * (0.4 + 0.6 * s.full);
-        const p = P(t, k, dust ? v * 40 : c * w, bell(q, 12) * 0.06, bell(v, 22) * (0.06 + 0.05 * (1 - t)) + (dust ? 0.12 * hash(v, 4) : 0)), far = Math.abs(c); p[4] = dust ? 0.4 : 1 - 0.65 * far; if (far < 0.1 && !dust) p[6] = hash(q, 30) < 0.6 ? GOLD : PALE; return p; },   // 旋臂中间一线是金的
-      hang(d, th) { const t = 0.05 + d * 0.8; return P(t, Math.round((th - t * twist) / TAU * n), 0, 0.02, -0.03).slice(0, 3); },
+        const p = P(t, k, dust ? v * 40 : c * w, bell(q, 12) * 0.06, bell(v, 22) * (0.06 + 0.05 * (1 - t)) + (dust ? 0.12 * hash(v, 4) : 0)), far = Math.abs(c); p[4] = dust ? 0.4 : 1 - 0.65 * far; if (far < 0.1 && !dust) p[6] = hash(q, 30) < 0.6 ? GOLD : PALE; return loosen(p, x, s.wild, 1.3); },   // 旋臂中间一线是金的
+      hang(d, th) { const t = 0.05 + d * 0.8; return P(t, Math.round((th - t * twist) / TAU * n), 0, 0, -0.02).slice(0, 3); },
+      cut: t => t > 0.6 && t < 0.7,   // 从一条旋臂跳到另一条，中间不挂东西
       path(t) { const q = t < 0.3 ? P(t / 0.3 * 0.93, 0, 0.1, 0.03, 0) : t < 0.6 ? P((0.6 - t) / 0.3 * 0.93, 1, 0.1, 0.03, 0) : t < 0.7 ? P(0, 1 + (t - 0.6) * 10, 0.1, 0.03, 0) : P((t - 0.7) / 0.3 * 0.93, 2, 0.1, 0.03, 0); return [q[0], q[1], q[2], q[5], q[3]]; } };
   },
 };

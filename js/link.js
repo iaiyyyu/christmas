@@ -33,6 +33,7 @@ const F = [
   ['bg.ca', hex], ['bg.cb', hex], ['bg.cm', [1, v => v === 'r' ? 1 : 0, v => v ? 'r' : 'v']],
   ['pos.x', num(-1.4, 1.4, 0.01)], ['pos.y', num(-1.6, 1.6, 0.01)], ['pos.s', num(0.12, 2.2, 0.01)],
   ['shape.form', en('form', 5)],
+  ['shape.turns', [8, v => v == null ? 0 : 1 + Math.max(0, Math.min(200, Math.round(v / 0.05))), v => v ? Math.round((v - 1) * 5) / 100 : undefined]],
 ];
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o), put = (o, p, v) => { const [a, b] = p.split('.'); if (b) (o[a] = o[a] || {})[b] = v; else o[a] = v; };
 const CUSTOM = { a: '#1f6b45', b: '#d8b46a', mode: 'grad' }, EXTRA_S = num(0.5, 2.05, 0.05), EXTRA_U = num(0, 1, 1 / 127), TAU = Math.PI * 2;

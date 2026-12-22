@@ -619,11 +619,21 @@ export class TreeEngine {
   }
   upload(parts = ['dyn', 'stat']) { this.send(this.tree, this.S.data, this.S.N, parts); }
 
-  // 挂件：每个都记着它挂在树的哪个高度 u、哪个方向 th
+  // 挂件：每个都记着它挂在树的哪个高度 u、哪个方向 th；真正的挂点是那附近的一颗针叶（或那条光带），从那里垂下来，不会悬空
   decoFrame(d, k = 1.7) {
-    const g = this.geo;
-    const out = [Math.cos(d.th), 0, Math.sin(d.th)], tan = [-Math.sin(d.th), 0, Math.cos(d.th)];
-    return { c: g.at(d.u, d.th, 0.012 * k * (d.s || 1)), out, tan };
+    const g = this.geo, sc = k * (d.s || 1), h = d.h || 0, out = [Math.cos(d.th), 0, Math.sin(d.th)], tan = [-Math.sin(d.th), 0, Math.cos(d.th)];
+    let a = g.at(d.u, d.th); if (!g.rib) { a[1] += h * 0.8; a = this.hook(d, a, h); }
+    const o = 0.012 * sc; return { c: [a[0] + out[0] * o, a[1] - h, a[2] + out[2] * o], out, tan };
+  }
+  // 离目标最近、又在外面一点的针叶。选定以后一直挂在它上面，调树形时跟着那根枝走
+  hook(d, a, h) {
+    const S = this.S; if (!S) return a; const D = S.data, A = S.par, PS = S.PS;
+    if (!S.cand) { const L = []; for (let i = 0; i < S.N; i++) { const o = i * PS, t = A[o]; if (t === 0 && A[o + 2] > 0.5 || t === 1 && A[o + 2] > 0.4 && A[o + 5] < 0.8 || t === 2 && A[o + 3] > 0.8) L.push(i); } const st = Math.max(1, L.length / 14000); S.cand = Int32Array.from({ length: Math.floor(L.length / st) }, (_, i) => L[Math.floor(i * st)]); S.hooks = new Map(); }
+    const key = d.u.toFixed(4) + d.th.toFixed(3) + h.toFixed(3); let n = S.hooks.get(key);
+    if (n == null || D[n * 14 + 1] > 99) { const ra = Math.hypot(a[0], a[2]); let bd = 1e9;
+      for (const i of S.cand) { const q = i * 14, y = D[q + 1] - a[1]; if (y > 0.25 || y < -0.25) continue; const x = D[q] - a[0], z = D[q + 2] - a[2], v = x * x + y * y * 1.5 + z * z + 0.05 * Math.max(-0.1, ra - Math.hypot(D[q], D[q + 2])); if (v < bd) { bd = v; n = i; } }
+      if (n == null) return a; S.hooks.set(key, n); }
+    return [D[n * 14], D[n * 14 + 1], D[n * 14 + 2]];
   }
   setDecos(list) { this.decos = list.map(d => ({ ...d })); this.buildDecos(); }
   buildDecos() {
@@ -634,12 +644,12 @@ export class TreeEngine {
       const K = 1.7, sc = (d.s || 1) * K, key = [d.t, d.c, sc, d.seed || idx].join(); let pts = this.dc.get(key);
       if (!pts) {   // 每种样子只算一次，存成紧凑的数组
         let sd = (d.seed || idx + 1) * 104729 + 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, col = T.light ? (LIGHT_COLORS[d.c] || LIGHT_COLORS.warm) : (DECO_COLORS[d.c] || DECO_COLORS[T.defaultColor || 'red']);
-        const q = T.make(R, col, sc, this.Q * 1.6);
-        if (T.hang && q.length) { let top = -9; for (const a of q) top = Math.max(top, a[1]); const len = (0.05 + 0.03 * R()) * sc;   // 一根细线把它吊在枝上
+        const q = T.make(R, col, sc, this.Q * 1.6); let hang = 0;
+        if (T.hang && q.length) { let top = -9; for (const a of q) top = Math.max(top, a[1]); const len = (0.028 + 0.016 * R()) * sc; hang = top + len;   // 一根细线把它吊在枝上
           for (let j = 0, n = Math.round(40 * sc * this.Q); j < n; j++) { const t = R(); q.push([(R() - 0.5) * 0.002, top + t * len, -0.01 * t * sc, 0, 0, 1, 0.75, 0.6, 0.3, 0.6, 13, 0.55]); } }
-        pts = new Float32Array(q.length * 12); q.forEach((a, i) => pts.set(a.slice(0, 12), i * 12));
+        pts = new Float32Array(q.length * 12); q.forEach((a, i) => pts.set(a.slice(0, 12), i * 12)); pts.hang = hang;
         if (this.dc.size > 400) this.dc.clear(); this.dc.set(key, pts); }
-      if (pts.length) { list.push([d, pts, this.decoFrame(d, K)]); N += pts.length / 12; }
+      if (pts.length) { d.h = pts.hang; list.push([d, pts, this.decoFrame(d, K)]); N += pts.length / 12; }
     });
     const D = new Float32Array(Math.max(1, N) * 14); if (!N) { D[1] = 1e5; D[3] = 99; } const small = this.small ? 1.25 : 1; let o = 0;
     for (const [d, p, { c, out, tan }] of list) { const born = d.born || 0, t3 = this.reachT(d.u) + 0.8;

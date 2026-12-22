@@ -1,5 +1,5 @@
 import { TreeEngine, PALETTES, LIGHT_SETS, SHAPES, DEFAULT, paletteOf, BGS, bgOf } from './engine.js';
-import { IDLE } from './forms.js';
+import { IDLE, TURNS } from './forms.js';
 import { TOPPERS, topperIcon, METALS, DECOS, decoIcon, DECO_COLORS, LIGHT_COLORS, GARLANDS, MINE, prepareImage, setMine, loadModel, modelReady } from './shapes.js';
 import { spread, themeCfg, themeDecos } from './themes.js';
 import { encodeLink, decodeLink } from './link.js';
@@ -148,6 +148,8 @@ for (const [k, label, mn, mx, st] of [['h', '高矮', 2.4, 4.1, 0.05], ['w', '�
   $('#sliders').insertAdjacentHTML('beforeend', `<div class="row"><label for="s-${k}">${label}</label><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}"></div>`);
   range('s-' + k, () => cfg.shape[k], v => { cfg.shape[k] = v; if (cfg.preset) { cfg.preset = ''; sync(); } });
 }
+$('#s-w').parentNode.insertAdjacentHTML('afterend', '<div class="row"><label for="s-turns">圈数</label><input type="range" id="s-turns" min="0" max="10" step="0.05"></div>');   // 只有一圈圈绕的树才有
+{ const r = $('#s-turns'), T = () => TURNS[cfg.shape.form]; syncers.push(() => { const t = T(); r.parentNode.hidden = !t; if (t) { r.min = t[0]; r.max = t[1]; } }); range('s-turns', () => T() ? cfg.shape.turns ?? T()[2] : 1, v => { cfg.shape.turns = v; if (cfg.preset) { cfg.preset = ''; sync(); } }); }
 syncers.push(() => { const no = IDLE[cfg.shape.form] || []; for (const k of ['curve', 'droop', 'tiers']) $('#s-' + k).parentNode.hidden = no.includes(k); });
 $('#reseed').addEventListener('click', () => { cfg.seed = (Math.random() * 1e5) | 0; apply(); });
 
