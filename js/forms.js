@@ -8,7 +8,7 @@ const BALLS = [[0.235, 0.185], [0.59, 0.14], [0.865, 0.1]];                     
 const ballAt = u => { let b = BALLS[0], d = 9; for (const q of BALLS) { const e = Math.abs(u - q[0]) - q[1]; if (e < d) { d = e; b = q; } } return b; };
 
 // 对某种树形不起作用的滑块，界面上收起来
-export const IDLE = { tier3: ['tiers'], balls: ['curve', 'tiers'], heart: ['tiers'], ribbon: ['droop'], strings: ['tiers'], galaxy: ['droop', 'tiers'] };
+export const IDLE = { tier3: ['tiers'], balls: ['curve', 'tiers'], heart: ['tiers'], ribbon: ['droop'], strings: ['tiers'], twin: ['droop', 'tiers'], galaxy: ['droop', 'tiers'] };
 
 export function geometry(cfg) {
   const s = cfg.shape, form = s.form || 'cone', H = s.h, YB = -H / 2 - 0.05;
@@ -31,9 +31,6 @@ export function geometry(cfg) {
     g.shade = u => { const [c, r] = ballAt(u); return 0.35 + 0.65 * sm(-1, 0.1, (u - c) / r); };
     g.snap = u => { const [c, r] = ballAt(u); return clamp(u, c - r * 0.93, c + r * 0.93); };
     table = tight = true; g.droop = s.droop * 0.25; g.skin = 2.4; g.core = 1;
-  } else if (form === 'down') {
-    P = u => Math.pow(clamp(u, 0, 1) * 0.96 + 0.04, s.curve) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp((u - 0.82) / 0.18, 0, 1), 2)) * 0.9 + 0.1);
-    table = true; g.core = 1;
   } else if (form === 'heart') {
     P = u => Math.sqrt(Math.max(0, 1 - Math.pow(2 * u - 1, 2)));
     // 正面是一颗真正的心：先当成椭球，再把每一竖条拉到心形的上沿和下沿之间
@@ -67,7 +64,7 @@ export function geometry(cfg) {
   if (PLACED[form]) { Object.assign(g, PLACED[form](s, H, YB)); g.trunk = 0; g.placed = 1; }
 
   g.env = form === 'balls' || form === 'heart' || form === 'tier3' ? u => s.w * P(u) : u => s.w * P(u) * tierCut(u);
-  g.envAt = tight ? (u, th) => g.env(u) * (0.97 + wob(th) * 0.25) : (u, th) => g.env(u) * (0.9 + wob(th) * (form === 'down' ? u : 1 - u));
+  g.envAt = tight ? (u, th) => g.env(u) * (0.97 + wob(th) * 0.25) : (u, th) => g.env(u) * (0.9 + wob(th) * (1 - u));
   if (table) {   // 点和挂件原本按圆锥撒，这里换算成按这种树形的表面撒，不会一头挤一头空
     const N = 256, make = (cdf, wt) => { const c = [0]; for (let i = 0; i < N; i++) c.push(c[i] + wt((i + 0.5) / N)); const T = c[N], out = new Float32Array(N + 1); let j = 0;
       for (let i = 0; i <= N; i++) { const v = cdf(i / N) * T; while (j < N - 1 && c[j + 1] < v) j++; out[i] = (j + (v - c[j]) / (c[j + 1] - c[j] || 1)) / N; } return u => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, t | 0); return out[i] + (out[i + 1] - out[i]) * (t - i); }; };
@@ -77,7 +74,7 @@ export function geometry(cfg) {
   // 弯、歪：把摆在直树上的点挪到真正的位置
   g.warp = p => { const k = (p[1] - YB) / H; if (warp) warp(p); p[0] += leanX * k; p[2] += leanZ * k; return p; };
   g.bent = !!warp; g.at = g.hang ? (d, th) => g.hang(d, th) : (d, th, extra = 0) => { const u = g.snap(g.map(d), th), r = g.envAt(u, th) + extra; return g.warp([Math.cos(th) * r, YB + u * H - (g.band ? g.band(u) * 0.42 : 0), Math.sin(th) * r]); };
-  g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { down: 0.17, heart: 0.46, bend: -0.05 }[form] || 0;   // 树顶放在哪儿：爱心从凹口里露出来，弯弯树挂在梢头
+  g.tip = g.warp([0, YB + H * (form === 'bend' ? 0.93 : 1) - 0.01, 0]); g.tip[1] += { heart: 0.46, bend: -0.05 }[form] || 0;   // 树顶放在哪儿：爱心从凹口里露出来，弯弯树挂在梢头
   if (form !== 'cone') { let a = 9, b = -9, w = 0; for (let i = 0; i <= 40; i++) for (let j = 0; j < 16; j++) { const u = i / 40, th = j / 16 * TAU, r = g.env(u), p = g.warp([Math.cos(th) * r, YB + u * H, Math.sin(th) * r]); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   if (g.placed) { let a = 9, b = -9, w = 0, r = 1; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { const p = g.rib(q(), q(), q(), 0.5); a = Math.min(a, p[1]); b = Math.max(b, p[1]); w = Math.max(w, Math.hypot(p[0], p[2])); } g.box = [a, b, w]; }
   return g;
@@ -98,6 +95,17 @@ const PLACED = {
         const u = 1 - Math.pow(1 - x, 0.72), k = Math.floor(v * n), p = P(u, k, q * TAU, hash(q, 3) < 0.05 ? 0.1 * hash(q, 6) : 0.021 * Math.sqrt(hash(q, 5))); if (k % 2) p[6] = GOLD; return p; },
       hang(d, th) { const u = 0.04 + d * 0.86; return P(u, Math.round((th - twist * u) / TAU * n), 0, 0).slice(0, 3); },
       path(t, turns) { const u = 0.05 + 0.87 * t, th = t * turns * TAU, r = rad(u) + 0.02; return [Math.cos(th) * r, YB + u * H + 0.03 * Math.sin(th * 5), Math.sin(th) * r, th, u]; } };
+  },
+  // 双带树：一绿一金两条一样宽、一样多的光带，同一个方向绕、错开半圈，所以从哪边看都是等距的一绿一金
+  twin(s, H, YB) {
+    const n = 3 + 2 * s.wild, ex = s.curve, sm2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const band = u => 0.21 * (1 - 0.58 * u) * (0.5 + 0.5 * s.full) * (0.12 + 0.88 * sm2(0, 0.075, u)), rad = u => s.w * Math.pow(1 - u, ex) + 0.015;   // 最下面收成一个尖尾巴
+    const P = (u, k, v, dr) => { const th = u * n * TAU + k * Math.PI, r = rad(u) + dr; return [Math.cos(th) * r, YB + u * H + v * band(u), Math.sin(th) * r, u, 0, th]; };
+    return {
+      rib(x, v, q, e) { let u = 1 - Math.sqrt(1 - x * 0.9995); if (u < 0.075 && hash(x, 7) > 0.3 + 0.7 * sm2(0, 0.075, u)) u = 1 - Math.sqrt(1 - hash(x, 8) * 0.9);
+        const k = hash(x, 41) < 0.5 ? 1 : 0, far = hash(x, 1) < 0.06, p = P(u, k, (v - 0.5) * (far ? 2 : 1), (q - 0.5) * 0.04 + (far ? bell(x, 5) * 0.12 : 0)); p[4] = 0.72 + 0.28 * Math.abs(v - 0.5) * 2; if (k) { p[6] = GOLD; p[7] = 1; } else p[8] = 1.3; return p; },
+      hang(d, th) { const k = frac(d * 37.7) < 0.5 ? 1 : 0, a = (th - k * Math.PI) / TAU, u = clamp((Math.round(d * n - a) + a) / n, 0.07, 0.95); return P(u, k, -0.5, 0.02).slice(0, 3); },
+      path(t) { const up = t < 0.5, u = 0.06 + 0.9 * (up ? t * 2 : 2 - t * 2), p = P(u, up ? 0 : 1, -0.5, 0.012); return [p[0], p[1], p[2], p[5], u]; } };   // 珠链沿着两条带子的下边走
   },
   // 星河树：三条旋臂从地上的星盘卷上去，越往上越细
   galaxy(s, H, YB) {

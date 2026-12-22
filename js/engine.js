@@ -77,7 +77,7 @@ export const LIGHT_SETS = {
 // form 决定骨架（forms.js），其余是滑块。hide：不再显示，但以前的链接还要用；顺序和 link.js 里对应，只能加在后面
 export const SHAPES = {
   classic: { name: '经典', h: 3.4, w: 1.4, curve: 0.82, full: 1, droop: 0.5, tiers: 0, wild: 0.5 },
-  round: { name: '蓬蓬树', h: 3.1, w: 1.6, curve: 0.62, full: 1.15, droop: 0.55, tiers: 0, wild: 0.35 },
+  round: { name: '蓬蓬树', hide: 1, h: 3.1, w: 1.6, curve: 0.62, full: 1.15, droop: 0.55, tiers: 0, wild: 0.35 },
   wild: { name: '森林树', h: 3.5, w: 1.35, curve: 0.95, full: 0.8, droop: 0.65, tiers: 0.3, wild: 1 },
   strings: { name: '灯串塔', form: 'strings', h: 3.5, w: 1.3, curve: 0.95, full: 1, droop: 0.5, tiers: 0, wild: 0 },
   little: { name: '小矮树', hide: 1, h: 2.5, w: 1.35, curve: 0.75, full: 1.1, droop: 0.4, tiers: 0, wild: 0.4 },
@@ -85,11 +85,11 @@ export const SHAPES = {
   tier3: { name: '三层树', hide: 1, form: 'tier3', h: 3.4, w: 1.4, curve: 0.85, full: 1.1, droop: 0.6, tiers: 0, wild: 0.2 },
   spiral: { name: '螺旋树', form: 'spiral', h: 3.6, w: 1.15, curve: 0.85, full: 1.1, droop: 0.4, tiers: 0, wild: 0.1 },
   ribbon: { name: '光带树', form: 'ribbon', h: 3.5, w: 1.3, curve: 0.95, full: 1, droop: 0.5, tiers: 0, wild: 0 },
+  twin: { name: '双带树', form: 'twin', h: 3.5, w: 1.3, curve: 0.95, full: 1, droop: 0.5, tiers: 0, wild: 0 },
   sparse: { name: '北欧稀枝', hide: 1, form: 'sparse', h: 3.7, w: 1.2, curve: 0.9, full: 1, droop: 0.4, tiers: 0, wild: 0.5 },
   balls: { name: '三球树', hide: 1, form: 'balls', h: 3.5, w: 1.1, curve: 0.8, full: 1.1, droop: 0.3, tiers: 0, wild: 0.1 },
   heart: { name: '爱心树', form: 'heart', h: 3, w: 1.5, curve: 0.8, full: 1.15, droop: 0.3, tiers: 0, wild: 0.1 },
   galaxy: { name: '星河树', form: 'galaxy', h: 3.4, w: 1.4, curve: 0.8, full: 1, droop: 0.5, tiers: 0, wild: 0 },
-  down: { name: '倒挂树', hide: 1, form: 'down', h: 3.4, w: 1.3, curve: 0.85, full: 1.05, droop: 0.35, tiers: 0, wild: 0.35 },
   slim: { name: '修长', hide: 1, h: 3.7, w: 1.02, curve: 0.9, full: 1, droop: 0.4, tiers: 0, wild: 0.4 },
   tiered: { name: '层层', hide: 1, h: 3.4, w: 1.45, curve: 0.9, full: 0.9, droop: 0.7, tiers: 0.75, wild: 0.55 },
 };
@@ -597,7 +597,7 @@ export class TreeEngine {
         const pick = type === 2 ? A[o + 13] * 0.6 / 0.6 : type === 4 ? 0 : B[A[o + 1]].bc;
         let base = type === 2 ? (A[o + 13] < 0.6 ? C1 : C2) : pick < 0.5 ? C1 : pick < 0.75 ? C2 : mix(C1, TIP, 0.5);
         const t = A[o + 15]; let c = mix(base, TIP, t * t * 0.6 * A[o + 12]);
-        if (g.placed) { const h = A[o + 12], a5 = A[o + (type === 2 ? 4 : 6)] * 991.7, q = g.rib(A[o + 13], (h * 613.3) % 1, a5 - Math.floor(a5), h), N = pal(q[3], q[5]); c = q[6] ? q[6].map(v => v * (0.6 + 0.5 * ((h * 57) % 1))) : mix(A[o + 13] * 7 % 1 < 0.6 ? N[0] : N[1], N[2], 0.35 * ((h * 31) % 1)); }
+        if (g.placed) { const h = A[o + 12], a5 = A[o + (type === 2 ? 4 : 6)] * 991.7, q = g.rib(A[o + 13], (h * 613.3) % 1, a5 - Math.floor(a5), h), N = pal(q[3], q[5]), gd = q[7] && N[0][0] > N[0][1] * 1.2 && N[0][1] > N[0][2] * 1.5 ? [0.6, 0.6, 0.56] : q[6]; c = gd ? gd.map(v => v * (0.6 + 0.5 * ((h * 57) % 1))) : mix(A[o + 13] * 7 % 1 < 0.6 ? N[0] : N[1], N[2], 0.35 * ((h * 31) % 1)).map(v => v * (q[8] || 1)); }   // 树本来就是金色时，双带树的另一条改成银白
         if (A[o + 14]) c = mix(c, FROST, 0.6);
         D[d + 4] = c[0]; D[d + 5] = c[1]; D[d + 6] = c[2];
       } else if (type === 7 && LS.length) { const c = LS[Math.floor(A[o + 6] * LS.length) % LS.length]; D[d + 4] = c[0]; D[d + 5] = c[1]; D[d + 6] = c[2]; }
@@ -738,7 +738,7 @@ export class TreeEngine {
       C('u_res', W, H); C('u_t', o.t); C('u_asp', fr.w / fr.h); C('u_mode', o.mode); C('u_fr', fr.x / W, 1 - (fr.y + fr.h) / H, fr.w / W, fr.h / H);
       C('u_bg0', ...B.c0); C('u_bg1', ...B.c1); C('u_bgv', B.v ? 1 : 0); C('u_flat', B.flat || B.v ? 1 : 0); C('u_photo', ph ? 1 : 0); C('u_bright', bg.bright); C('u_glow', this.cfg.glow == null ? 1 : this.cfg.glow);
       C('u_fc', ...this.fillC(o.mode)); C('u_aur', bg.aurora ? 1 : 0); C('u_moon', bg.moon ? 1 : 0); C('u_met', bg.meteor ? 1 : 0);
-      const fk = this.F * this.K * P.s / this.D, sy = ((this.bot + this.yo) * fk + P.y + 1) / 2, rx = (this.geo.box ? Math.min(this.geo.w, this.geo.box[2]) : this.geo.w) * (this.geo.form === 'down' ? 0.3 : 0.8) * fk / (fr.w / fr.h) / 2;
+      const fk = this.F * this.K * P.s / this.D, sy = ((this.bot + this.yo) * fk + P.y + 1) / 2, rx = (this.geo.box ? Math.min(this.geo.w, this.geo.box[2]) : this.geo.w) * 0.8 * fk / (fr.w / fr.h) / 2;
       C('u_sh', (P.x + 1) / 2, sy + 0.005, Math.max(0.01, rx), Math.max(0.004, this.geo.w * 0.17 * fk / 2)); C('u_shA', ph && bg.shadow ? clamp((o.es - 1) / 2, 0, 1) : 0);
     });
   }
