@@ -379,7 +379,7 @@ export class TreeEngine {
   fit() {
     if (!this.geo) { this.K = 1; this.yo = 0.12; return; }
     const g = this.geo, fr = this.frame(), asp = fr.w / fr.h;
-    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - 0.18, yc = (top + bot) / 2, hh = (top - bot) / 2;
+    const tz = (TOPPERS[this.cfg.top] || {}).size, top = Math.max(g.box ? g.box[1] + 0.12 : -9, g.flip ? -9 : g.tip[1] + 0.01 + (tz ? tz * 2 * (this.cfg.topSize || 1) + 0.06 : 0.14)), bot = (g.box ? Math.min(g.YB, g.box[0] + 0.1) : g.YB) - 0.18, bt = g.flip ? Math.min(bot, g.tip[1] - (this.cfg.top === 'none' ? 0 : tz ? tz * 2 * (this.cfg.topSize || 1) : 0.3 * (this.cfg.topSize || 1)) - 0.1) : bot, yc = (top + bt) / 2, hh = (top - bt) / 2;
     const halfW = (g.box ? g.box[2] : g.w) * 1.08 + 0.12;
     this.yo = -yc; this.bot = bot;
     const Dn = this.D - halfW * 0.75;   // 前面的枝离镜头更近，看起来更大，按近处算
@@ -419,7 +419,7 @@ export class TreeEngine {
     }
     const gk = J([c.shape, c.seed, c.garland, c.garlandColor, c.turns, c.lights]); if (gk !== this.gk) { this.gk = gk; const live = old && J(old.shape) !== J(c.shape); this.buildExtra(live ? 0.3 : 1); clearTimeout(this.exT); if (live) this.exT = setTimeout(() => this.buildExtra(), 160); }
     if (!old || J(old.shape) !== J(c.shape) || old.seed !== c.seed) this.buildDecos();
-    { const g = this.geo, ts = c.topSize || 1; this.c0 = [g.tip[0], g.tip[1] + (this.topLift || 0) * ts + (this.topLift ? 0 : (ts - 1) * 0.1), g.tip[2]]; }   // 树顶放大时跟着抬高，底边还是坐在树尖上
+    { const g = this.geo, ts = c.topSize || 1; if (g.flip) this.c0 = [g.tip[0], g.tip[1] + 0.11 - (this.topLift || 0.15) * ts, g.tip[2]]; else this.c0 = [g.tip[0], g.tip[1] + (this.topLift || 0) * ts + (this.topLift ? 0 : (ts - 1) * 0.1), g.tip[2]]; }   // 树顶放大时跟着抬高，底边还是坐在树尖上
     if (this.photo) this.texPhoto();
     this.fit();
     const now = performance.now();
@@ -439,7 +439,7 @@ export class TreeEngine {
       A[j] = type; for (const k in par) A[j + +k] = par[k]; return np++;
     };
     const { H, env, wob } = g, TL = this.TL, TD = this.TD, s = cfg.shape;
-    const reach = u => TL + TD * (1 - Math.pow(1 - clamp((u * H + 0.3) / (H + 0.35), 0, 1), 1 / 2.2));
+    const reach = u => TL + TD * (1 - Math.pow(1 - clamp(((g.flip ? 1 - u : u) * H + 0.3) / (H + 0.35), 0, 1), 1 / 2.2));
     const spots = [], FULLMAX = 1.25;
     const NBR = Math.round((small ? 520 : 820) * FULLMAX);
     for (let i = 0; i < NBR; i++) {
@@ -581,7 +581,7 @@ export class TreeEngine {
       if (!show) { D[d] = 0; D[d + 1] = FAR; D[d + 2] = 0; continue; }
       D[d] = x; D[d + 1] = y; D[d + 2] = z; D[d + 7] = rho;
     }
-    this.p0 = [0, YB - 0.3, 0];
+    this.p0 = g.top0 || [0, YB - 0.3, 0];
   }
 
   // 上色：针叶按调色板（纯色 / 撞色 / 渐变 / 自定义），彩灯按灯色
@@ -660,7 +660,7 @@ export class TreeEngine {
     this.deco.n = -1; this.send(this.deco, D, D.length / 14, ['dyn', 'stat']);
   }
 
-  reachT(u) { const H = this.geo.H; return this.TL + this.TD * (1 - Math.pow(1 - clamp((u * H + 0.3) / (H + 0.35), 0, 1), 1 / 2.2)); }
+  reachT(u) { const H = this.geo.H; if (this.geo.flip) u = 1 - u; return this.TL + this.TD * (1 - Math.pow(1 - clamp((u * H + 0.3) / (H + 0.35), 0, 1), 1 / 2.2)); }
   // 绕树的彩带 / 珠链 / 灯串
   buildExtra(dens = 1) {
     const c = this.cfg, g = this.geo; let sd = 90017; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, P = [];
