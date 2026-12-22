@@ -147,6 +147,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .pals button .ring{fill:none;stroke:var(--gold);stroke-width:1.8;opacity:0}
 .pals button[aria-pressed=true]{color:var(--ink)}.pals button[aria-pressed=true] .ring{opacity:1}
 .pals button[aria-pressed=true] svg{filter:drop-shadow(0 0 8px rgba(226,183,101,.5))}
+.topc{margin-top:10px}.pick.on{box-shadow:inset 0 0 0 1.5px var(--gold)}
 .custom{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pick{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 6px;border-radius:22px;background:var(--raise);font-size:14px;cursor:pointer}
 .pick input{width:32px;height:32px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer}
@@ -276,8 +277,9 @@ h4{font-size:13px;font-weight:400;color:var(--mute);margin:14px 0 8px}
     <h3>树顶放什么</h3>
     <div class="row"><label for="topSize">大小</label><input type="range" id="topSize" min="0.5" max="2.4" step="0.01"></div>
     <div class="tiles" id="toppers"></div>
-    <h3>材质</h3>
+    <h3>颜色</h3>
     <div class="sw named" id="metals"></div>
+    <div class="custom topc"><label class="pick" id="topCWrap"><input type="color" id="topC"><span>自己选颜色</span></label></div>
   </section>
 
   <section class="tab" id="t-deco" role="tabpanel">
@@ -309,7 +311,7 @@ h4{font-size:13px;font-weight:400;color:var(--mute);margin:14px 0 8px}
     <h3>飘落</h3>
     <div class="row"><label for="b-snow">雪花</label><input type="range" id="b-snow" min="0" max="1" step="0.01"></div><div class="row"><label for="b-wind">风</label><input type="range" id="b-wind" min="-1" max="1" step="0.01"></div><div class="row"><label for="b-glitter">金屑</label><input type="range" id="b-glitter" min="0" max="1" step="0.01"></div>
     <h3>天空</h3>
-    <div class="row"><label for="b-stars">星星</label><input type="range" id="b-stars" min="0" max="1" step="0.01"></div><div class="row"><label for="b-bokeh">光圈</label><input type="range" id="b-bokeh" min="0" max="1" step="0.01"></div><button class="toggle" id="b-aurora"><span>极光</span><i></i></button><button class="toggle" id="b-moon"><span>月亮</span><i></i></button><button class="toggle" id="b-meteor"><span>流星</span><i></i></button>
+    <div class="row"><label for="b-stars">星星</label><input type="range" id="b-stars" min="0" max="1" step="0.01"></div><div class="row"><label for="b-bokeh">光圈</label><input type="range" id="b-bokeh" min="0" max="1" step="0.01"></div><button class="toggle" id="b-meteor"><span>流星</span><i></i></button>
   </section>
 
   <section class="tab" id="t-save" role="tabpanel">
@@ -357,10 +359,10 @@ h4{font-size:13px;font-weight:400;color:var(--mute);margin:14px 0 8px}
 </div></div>
 
 <!--map-->
-<script type="importmap">{"imports":{"./js/engine.js":"./js/engine.js?v=74f33684","./js/fontdata.js":"./js/fontdata.js?v=74f33684","./js/fontprev.js":"./js/fontprev.js?v=74f33684","./js/fonts.js":"./js/fonts.js?v=74f33684","./js/forms.js":"./js/forms.js?v=74f33684","./js/import.js":"./js/import.js?v=74f33684","./js/link.js":"./js/link.js?v=74f33684","./js/mini.js":"./js/mini.js?v=74f33684","./js/models/angel.js":"./js/models/angel.js?v=74f33684","./js/models/bell.js":"./js/models/bell.js?v=74f33684","./js/models/bird.js":"./js/models/bird.js?v=74f33684","./js/models/bow.js":"./js/models/bow.js?v=74f33684","./js/models/deer.js":"./js/models/deer.js?v=74f33684","./js/models/moon.js":"./js/models/moon.js?v=74f33684","./js/models/snowflake.js":"./js/models/snowflake.js?v=74f33684","./js/models/snowman.js":"./js/models/snowman.js?v=74f33684","./js/music.js":"./js/music.js?v=74f33684","./js/shapes.js":"./js/shapes.js?v=74f33684","./js/themes.js":"./js/themes.js?v=74f33684","./js/video.js":"./js/video.js?v=74f33684","./vendor/UPNG.js":"./vendor/UPNG.js?v=74f33684","./vendor/gifenc.esm.js":"./vendor/gifenc.esm.js?v=74f33684","./vendor/mp4-muxer.mjs":"./vendor/mp4-muxer.mjs?v=74f33684","./vendor/pako.min.js":"./vendor/pako.min.js?v=74f33684"}}</script>
-<script>{const V='74f33684';if(/github\.io$/.test(location.hostname))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^[0-9a-f]{8}$/.test(t)&&t!==V){try{if(sessionStorage.v===t)return;sessionStorage.v=t}catch(e){return}location.replace(location.pathname+'?'+t+location.hash)}}).catch(()=>{})}</script>
+<script type="importmap">{"imports":{"./js/engine.js":"./js/engine.js?v=79f03cb9","./js/fontdata.js":"./js/fontdata.js?v=79f03cb9","./js/fontprev.js":"./js/fontprev.js?v=79f03cb9","./js/fonts.js":"./js/fonts.js?v=79f03cb9","./js/forms.js":"./js/forms.js?v=79f03cb9","./js/import.js":"./js/import.js?v=79f03cb9","./js/link.js":"./js/link.js?v=79f03cb9","./js/mini.js":"./js/mini.js?v=79f03cb9","./js/models/angel.js":"./js/models/angel.js?v=79f03cb9","./js/models/bell.js":"./js/models/bell.js?v=79f03cb9","./js/models/bird.js":"./js/models/bird.js?v=79f03cb9","./js/models/bow.js":"./js/models/bow.js?v=79f03cb9","./js/models/deer.js":"./js/models/deer.js?v=79f03cb9","./js/models/moon.js":"./js/models/moon.js?v=79f03cb9","./js/models/snowflake.js":"./js/models/snowflake.js?v=79f03cb9","./js/models/snowman.js":"./js/models/snowman.js?v=79f03cb9","./js/music.js":"./js/music.js?v=79f03cb9","./js/shapes.js":"./js/shapes.js?v=79f03cb9","./js/themes.js":"./js/themes.js?v=79f03cb9","./js/video.js":"./js/video.js?v=79f03cb9","./vendor/UPNG.js":"./vendor/UPNG.js?v=79f03cb9","./vendor/gifenc.esm.js":"./vendor/gifenc.esm.js?v=79f03cb9","./vendor/mp4-muxer.mjs":"./vendor/mp4-muxer.mjs?v=79f03cb9","./vendor/pako.min.js":"./vendor/pako.min.js?v=79f03cb9"}}</script>
+<script>{const V='79f03cb9';if(/github\.io$/.test(location.hostname))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^[0-9a-f]{8}$/.test(t)&&t!==V){try{if(sessionStorage.v===t)return;sessionStorage.v=t}catch(e){return}location.replace(location.pathname+'?'+t+location.hash)}}).catch(()=>{})}</script>
 <script src="vendor/pako.min.js"></script>
 <script src="vendor/UPNG.js"></script>
-<script type="module" src="js/app.js?v=74f33684"></script>
+<script type="module" src="js/app.js?v=79f03cb9"></script>
 </body>
 </html>

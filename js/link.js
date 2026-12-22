@@ -10,7 +10,7 @@ const E = {
   palette: ['pine', 'deep', 'blue', 'frost', 'gold', 'pink', 'fir', 'ice', 'champ', 'wine', 'mint', 'lavender', 'coral', 'navy', 'graphite', 'xmas', 'redcyan', 'goldsilver', 'bluewhite', 'pinkgold', 'purplegold', 'blackgold', 'greengold', 'redgold', 'tealviolet', 'cedar', 'dusk', 'midnight', 'rosegold', 'redcyang', 'tealgold', 'frostfor', 'winegold', 'deepsea', 'lavsilver', 'sakuraw', 'amber', 'custom'],
   lights: ['warm', 'white', 'color', 'none'],
   top: ['star', 'north', 'deer', 'bird', 'angel', 'bow', 'snowflake', 'heart', 'moon', 'bell', 'snowman', 'none'],
-  metal: ['gold', 'silver', 'rose', 'red', 'snow', 'natural'],
+  metal: ['gold', 'silver', 'rose', 'red', 'snow', 'natural', 'custom'],
   garland: ['none', 'beads', 'ribbon', 'lights'],
   base: ['none', 'bucket', 'gifts'],
   preset: ['classic', 'slim', 'round', 'tiered', 'wild', 'little', 'bend', 'tier3', 'spiral', 'ribbon', 'sparse', 'balls', 'heart', 'twin', 'strings', 'galaxy'],
@@ -34,6 +34,7 @@ const F = [
   ['pos.x', num(-1.4, 1.4, 0.01)], ['pos.y', num(-1.6, 1.6, 0.01)], ['pos.s', num(0.12, 2.2, 0.01)],
   ['shape.form', en('form', 5)],
   ['shape.turns', [8, v => v == null ? 0 : 1 + Math.max(0, Math.min(200, Math.round(v / 0.05))), v => v ? Math.round((v - 1) * 5) / 100 : undefined]],
+  ['topC', hex],
 ];
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o), put = (o, p, v) => { const [a, b] = p.split('.'); if (b) (o[a] = o[a] || {})[b] = v; else o[a] = v; };
 const CUSTOM = { a: '#1f6b45', b: '#d8b46a', mode: 'grad' }, EXTRA_S = num(0.5, 2.05, 0.05), EXTRA_U = num(0, 1, 1 / 127), TAU = Math.PI * 2;
@@ -69,7 +70,7 @@ const baseOf = t => ({ ...JSON.parse(JSON.stringify(DEFAULT)), ...(t ? themeCfg(
 export function encodeLink(cfg, decos, gift = {}) {
   const o = new Bits(), au = cfg.auto && E.theme.includes(cfg.auto.t) ? cfg.auto : null, B = baseOf(au && au.t), c = { ...cfg, custom: { ...CUSTOM, ...cfg.custom } };
   if (c.top === 'mine') { c.top = B.top; c.metal = B.metal; } if (c.bg.base === 'photo') { c.bg = { ...c.bg, base: B.bg.base }; c.pos = { x: 0, y: 0, s: 1 }; }   // 自己的照片放不进链接
-  if (c.palette !== 'custom') c.custom = B.custom; if (c.bg.base !== 'custom') c.bg = { ...c.bg, ca: B.bg.ca, cb: B.bg.cb, cm: B.bg.cm };
+  if (c.metal !== 'custom') c.topC = B.topC; if (c.palette !== 'custom') c.custom = B.custom; if (c.bg.base !== 'custom') c.bg = { ...c.bg, ca: B.bg.ca, cb: B.bg.cb, cm: B.bg.cm };
   o.w(0, 3).w(au ? E.theme.indexOf(au.t) : 15, 4); if (au) o.w(au.s, 16);
   const pre = SHAPES[c.preset] && c.preset !== 'classic' ? c.preset : ''; o.w(pre ? 1 : 0, 1); if (pre) { o.w(E.preset.indexOf(pre), 4); Object.assign(B.shape, SHAPES[pre]); }
   F.forEach(([p, [n, f]], i) => { const v = f(get(c, p)); if (v !== f(get(B, p))) o.w(i, 6).w(v, n); }); o.w(63, 6);

@@ -68,6 +68,8 @@ export function paletteOf(cfg) {
   return u => { const seg = clamp(u, 0, 1) * (G.length - 1), i0 = Math.min(G.length - 2, Math.floor(seg)), f = seg - i0, e = f * f * (3 - 2 * f);
     return [0, 1, 2, 3].map(k => mix(G[i0][k], G[i0 + 1][k], e)); };
 }
+// 树顶的颜色：选好的几种，或者自己挑的
+export const topColor = c => c.metal === 'custom' ? hexRgb(c.topC || '#ff6fa8').map(v => 0.02 + 0.98 * Math.pow(v / 255, 1.25)) : (METALS[c.metal] || METALS.gold).c;
 export const LIGHT_SETS = {
   warm: { name: '暖黄', c: [[1, 0.74, 0.38], [1, 0.74, 0.38], [1, 0.9, 0.7]] },
   white: { name: '冷白', c: [[0.85, 0.92, 1], [1, 1, 1]] },
@@ -112,8 +114,8 @@ export function bgOf(bg) {
 }
 export const DEFAULT = {
   shape: { ...SHAPES.classic }, preset: 'classic', palette: 'pine', lights: 'warm', nLights: 200, twinkle: true,
-  snow: 0.5, berries: 110, sparkle: true, top: 'star', metal: 'gold', seed: 5,
-  bg: { base: 'night', snow: 0.4, wind: 0.15, stars: 0.5, bokeh: 0.6, glitter: 0, aurora: false, moon: false, meteor: false,
+  snow: 0.5, berries: 110, sparkle: true, top: 'star', metal: 'gold', topC: '#ff6fa8', seed: 5,
+  bg: { base: 'night', snow: 0.4, wind: 0.15, stars: 0.5, bokeh: 0.6, glitter: 0, meteor: false,
     ca: '#0b1a3a', cb: '#6a2b4a', cm: 'v', bright: 1, blur: 0, shadow: true },
   garland: 'none', garlandColor: 'gold', turns: 6, base: 'none', glow: 1, topSize: 1, pos: { x: 0, y: 0, s: 1 },
 };
@@ -285,16 +287,10 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 v_uv;uniform sampler2D u_scene,u_b1;uniform vec2 u_res;uniform float u_t,u_asp,u_mode,u_aur,u_moon,u_met,u_bgv,u_flat,u_photo,u_bright,u_glow;uniform vec3 u_bg0,u_bg1,u_fc;uniform vec4 u_fr,u_sh;uniform float u_shA;uniform sampler2D u_ph,u_pb;
+varying vec2 v_uv;uniform sampler2D u_scene,u_b1;uniform vec2 u_res;uniform float u_t,u_asp,u_mode,u_met,u_bgv,u_flat,u_photo,u_bright,u_glow;uniform vec3 u_bg0,u_bg1,u_fc;uniform vec4 u_fr,u_sh;uniform float u_shA;uniform sampler2D u_ph,u_pb;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float h1(float x){return fract(sin(x*91.17)*43758.5453);}
 vec3 sky(vec2 uv){vec3 c=vec3(0.);vec2 q=uv*vec2(u_asp,1.);
-  if(u_aur>.5)for(int i=0;i<3;i++){float fi=float(i),x=q.x*1.2+fi*1.9;   // 极光：几条缓慢飘动的光帘
-    float yc=.72+.05*fi+.05*sin(x*1.6+u_t*.06+fi*2.)+.025*sin(x*4.3-u_t*.1+fi);float d=uv.y-yc;
-    float cur=(smoothstep(-.015,.01,d)*exp(-max(d,0.)*(6.-fi))*(.55+.45*sin(x*23.+u_t*.25+fi*5.)*sin(x*7.-u_t*.13)))+exp(-d*d*900.)*.6;
-    vec3 col=mix(vec3(.08,.85,.5),vec3(.45,.25,.95),clamp(d*4.+fi*.3,0.,1.));c+=col*cur*.11*(.7+.3*sin(u_t*.2+fi));}
-  if(u_moon>.5){vec2 mc=vec2(u_asp*.84,.84);float r=.045,l=length(q-mc);   // 一弯月亮
-    float disc=smoothstep(r,r-.003,l)*smoothstep(r*.78,r*.98,length(q-mc-vec2(.022,.012)));c+=vec3(1.,.93,.78)*disc*.95+vec3(1.,.9,.7)*exp(-l*13.)*.09;}
   if(u_met>.5){for(int i=0;i<2;i++){float fi=float(i),P=6.+fi*3.7,id=floor((u_t+fi*2.3)/P),f=fract((u_t+fi*2.3)/P);   // 偶尔划过的流星
     if(f<.12){vec2 st=vec2((.25+h1(id+fi*7.)*.7)*u_asp,.62+h1(id*1.7+fi)*.33),dir=normalize(vec2(-1.,-.42));float pr=f/.12;vec2 hd=st+dir*pr*.55;
       float t=clamp(dot(hd-q,dir),0.,.2);float pe=length(q-(hd-dir*t));c+=vec3(1.,.95,.85)*exp(-pe*pe*2.5e5)*(1.-t/.2)*sin(pr*3.1416)*.9;}}}
@@ -718,11 +714,11 @@ export class TreeEngine {
     gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(pT);
     const set = (n, v) => gl.uniform1f(this.u(pT, n), v), set3 = (n, v) => gl.uniform3f(this.u(pT, n), v[0], v[1], v[2]);
-    const metal = METALS[this.cfg.metal] || METALS.gold;
+    const metal = { c: topColor(this.cfg) };
     set('u_t', o.t); set('u_now', o.now); set('u_e', o.e); set('u_es', o.es); set('u_rot', this.rot); set('u_tilt', this.TILT); set('u_k', this.K);
     const fr = this.frame(o.mode), P = this.pos();
     set('u_sc', P.s); set('u_ts', this.cfg.topSize || 1); gl.uniform2f(this.u(pT, 'u_off'), P.x, P.y); gl.uniform2f(this.u(pT, 'u_fs'), fr.w / W, fr.h / H); gl.uniform2f(this.u(pT, 'u_fo'), (fr.x + fr.w / 2) / W * 2 - 1, 1 - (fr.y + fr.h / 2) / H * 2);
-    set('u_asp', fr.w / fr.h); set('u_f', this.F); set('u_D', this.D); set('u_ig', clamp((o.es - (this.TL + this.TD) - 1.2) * 1.2, 0, 1) * (this.cfg.top === 'none' ? 0 : 1));
+    set('u_asp', fr.w / fr.h); set('u_f', this.F); set('u_D', this.D); set('u_ig', clamp((o.es - (this.TL + this.TD) - 1.2) * 1.2, 0, 1) * (this.cfg.top === 'none' ? 0 : clamp(Math.max(...metal.c) * 2.2, 0.12, 1)));   // 颜色越暗，光晕越弱
     set('u_sky', o.sky); set('u_tl', this.TL); set('u_td', this.TD); set('u_loop', o.loop || 0); set('u_tw', this.cfg.twinkle ? 1 : 0); set('u_still', this.geo.still ? 1 : 0); set('u_yo', this.yo);
     const bg = { ...DEFAULT.bg, ...(this.cfg.bg || {}) };
     set('u_snowA', bg.snow); set('u_wind', bg.wind); set('u_starA', bg.stars); set('u_bokA', bg.bokeh); set('u_glit', bg.glitter);
@@ -749,7 +745,7 @@ export class TreeEngine {
       const C = (n, ...v) => gl['uniform' + v.length + 'f'](this.u(this.pC, n), ...v), bg = { ...DEFAULT.bg, ...(this.cfg.bg || {}) }, B = bgOf(bg);
       C('u_res', W, H); C('u_t', o.t); C('u_asp', fr.w / fr.h); C('u_mode', o.mode); C('u_fr', fr.x / W, 1 - (fr.y + fr.h) / H, fr.w / W, fr.h / H);
       C('u_bg0', ...B.c0); C('u_bg1', ...B.c1); C('u_bgv', B.v ? 1 : 0); C('u_flat', B.flat || B.v ? 1 : 0); C('u_photo', ph ? 1 : 0); C('u_bright', bg.bright); C('u_glow', this.cfg.glow == null ? 1 : this.cfg.glow);
-      C('u_fc', ...this.fillC(o.mode)); C('u_aur', bg.aurora ? 1 : 0); C('u_moon', bg.moon ? 1 : 0); C('u_met', bg.meteor ? 1 : 0);
+      C('u_fc', ...this.fillC(o.mode)); C('u_met', bg.meteor ? 1 : 0);
       const fk = this.F * this.K * P.s / this.D, sy = ((this.bot + this.yo) * fk + P.y + 1) / 2, rx = (this.geo.box ? Math.min(this.geo.w, this.geo.box[2]) : this.geo.w) * 0.8 * fk / (fr.w / fr.h) / 2;
       C('u_sh', (P.x + 1) / 2, sy + 0.005, Math.max(0.01, rx), Math.max(0.004, this.geo.w * 0.17 * fk / 2)); C('u_shA', ph && bg.shadow ? clamp((o.es - 1) / 2, 0, 1) : 0);
     });

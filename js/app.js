@@ -1,4 +1,4 @@
-import { TreeEngine, PALETTES, LIGHT_SETS, SHAPES, DEFAULT, paletteOf, BGS, bgOf } from './engine.js';
+import { TreeEngine, PALETTES, LIGHT_SETS, SHAPES, DEFAULT, paletteOf, BGS, bgOf, topColor } from './engine.js';
 import { IDLE, TURNS } from './forms.js';
 import { TOPPERS, topperIcon, METALS, DECOS, decoIcon, DECO_COLORS, LIGHT_COLORS, GARLANDS, MINE, prepareImage, setMine, loadModel, modelReady } from './shapes.js';
 import { spread, themeCfg, themeDecos } from './themes.js';
@@ -192,12 +192,14 @@ for (const k of ['twinkle', 'sparkle']) toggle(k, () => cfg[k], v => { cfg[k] = 
 
 // 树顶
 const IMG_ICON = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/><path d="M17 2.5v5M14.5 5h5" stroke-linecap="round"/></svg>';
-const topMetal = k => k === cfg.top ? cfg.metal : TOPPERS[k].metal, tops = $('#toppers');
+const topMetal = k => k !== cfg.top ? TOPPERS[k].metal : cfg.metal === 'custom' ? topColor(cfg) : cfg.metal, tops = $('#toppers');
 buttons(tops, 'tile', Object.entries(TOPPERS).map(([k, v]) => [k, v.name, k === 'mine' ? IMG_ICON : k === 'none' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/></svg>' : topperIcon(k, topMetal(k))]), () => cfg.top,
-  k => { if (k === 'mine' && (!MINE.top || cfg.top === 'mine')) return pickImage('top'); cfg.top = k; if (TOPPERS[k].metal) cfg.metal = TOPPERS[k].metal; dirty(); apply(); });
+  k => { if (k === 'mine' && (!MINE.top || cfg.top === 'mine')) return pickImage('top'); cfg.top = k; if (TOPPERS[k].metal && cfg.metal !== 'custom') cfg.metal = TOPPERS[k].metal; dirty(); apply(); });
 const swCss = c => css(c, 0.85);
 buttons($('#metals'), '', Object.entries(METALS).map(([k, v]) => [k, v.name, `<i style="background:${k === 'natural' ? 'conic-gradient(#8a5a36,#c2263a,#eef2f6,#e9c46a,#8a5a36)' : css(v.c, 0.8)}"></i>`]), () => cfg.metal, k => { cfg.metal = k; dirty(); apply(); });
-syncers.push(() => { const b = tops.querySelector(`[data-k=${cfg.top}]`); if (!b || cfg.top === 'mine' && !MINE.top || cfg.top === 'none' || b.dataset.m === cfg.metal) return; b.dataset.m = cfg.metal; b.querySelector('canvas').replaceWith(topperIcon(cfg.top, cfg.metal)); });
+colorIn('topC', () => cfg.topC || DEFAULT.topC, v => { cfg.topC = v; cfg.metal = 'custom'; dirty(); });   // 自己挑一个颜色
+$('#topC').addEventListener('click', () => { if (cfg.metal !== 'custom') { cfg.metal = 'custom'; sync(); apply(); } }); syncers.push(() => $('#topCWrap').classList.toggle('on', cfg.metal === 'custom'));
+let icT = 0; syncers.push(() => { const b = tops.querySelector(`[data-k=${cfg.top}]`), m = cfg.metal === 'custom' ? cfg.topC : cfg.metal; if (!b || cfg.top === 'mine' && !MINE.top || cfg.top === 'none' || b.dataset.m === m) return; clearTimeout(icT); icT = setTimeout(() => { const c = b.querySelector('canvas'); if (!c) return; b.dataset.m = m; c.replaceWith(topperIcon(b.dataset.k, topMetal(b.dataset.k))); }, cfg.metal === 'custom' ? 120 : 0); });
 
 // 树顶的模型一个个下载，先下正在用的；到了就换上真正的样子
 const loading = {}; function needTop(k) { return loading[k] || (loading[k] = loadModel(k).then(() => {
@@ -236,9 +238,9 @@ syncers.push(() => { const p = !eng.mode && B().base === 'photo', c = !eng.mode 
 colorIn('bA', () => B().ca, v => { B().ca = v; }); colorIn('bB', () => B().cb, v => { B().cb = v; });
 buttons($('#bMode'), 'chip', [['v', '上下渐变'], ['r', '中间发亮']], () => B().cm, k => { B().cm = k; apply(); });
 for (const k of ['snow', 'wind', 'glitter', 'stars', 'bokeh', 'bright', 'blur']) range('b-' + k, () => B()[k], v => { B()[k] = v; });
-for (const k of ['aurora', 'moon', 'meteor', 'shadow']) toggle('b-' + k, () => B()[k], v => { B()[k] = v; });
+for (const k of ['meteor', 'shadow']) toggle('b-' + k, () => B()[k], v => { B()[k] = v; });
 range('p-s', () => posOf().s, v => { posOf().s = v; syncPos(); }); syncers.push(syncPos);
-function photoMode() { Object.assign(B(), { stars: 0, bokeh: 0, aurora: false, moon: false, meteor: false }); setDrag('move'); eng.auto = false; }
+function photoMode() { Object.assign(B(), { stars: 0, bokeh: 0, meteor: false }); setDrag('move'); eng.auto = false; }
 
 // 预览：收起面板，整屏看树，并重播一次开场
 function setPreview(on) { document.body.classList.toggle('preview', on); $('#preview').setAttribute('aria-label', on ? '退出预览' : '预览'); words(); eng.auto = on || (activeTab !== 'deco' && drag !== 'move'); if (on) eng.replay(); }

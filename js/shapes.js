@@ -196,7 +196,7 @@ export function iconFromPoints(pts, px = 112, tint = null, turn = 0) {
   c.putImageData(id, 0, 0); return cv;
 }
 const rnd = (sd = 7) => () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-export function topperIcon(type, metal, px = 112) { return iconFromPoints(topperPoints(type, rnd(), 16000), px, metal === 'natural' ? null : (METALS[metal] || METALS.gold).c); }
+export function topperIcon(type, metal, px = 112) { return iconFromPoints(topperPoints(type, rnd(), 16000), px, metal === 'natural' ? null : Array.isArray(metal) ? metal : (METALS[metal] || METALS.gold).c); }
 export function decoIcon(type, colorKey, px = 112) {
   const T = DECOS[type];
   if (T.light) { const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), k = (LIGHT_COLORS[colorKey] || LIGHT_COLORS.warm).map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(), g = c.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px * 0.42);
